@@ -61,7 +61,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main className="site-main">{children}</main>
       {!isChat && !isDashboard && (
         <footer className="site-footer">
-          <p>© {new Date().getFullYear()} Viin · task.viin.app</p>
+          <p>© {new Date().getFullYear()} Viin · deeptown.viin.app</p>
         </footer>
       )}
     </div>
