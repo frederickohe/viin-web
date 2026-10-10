@@ -8,7 +8,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const isChat = location.pathname === '/chat';
   const isDashboard = location.pathname.startsWith('/dashboard');
   const isTradingMarketing = location.pathname === '/trading';
+  const isTown = ['/', '/pricing', '/work', '/clients'].includes(location.pathname);
   const showChat = !token || hasService(user, 'assistant');
+
+  if (isTown) {
+    return <div className="app-shell app-shell--town">{children}</div>;
+  }
 
   return (
     <div className={`app-shell${isChat ? ' app-shell--chat' : ''}${isDashboard ? ' app-shell--dashboard' : ''}`}>

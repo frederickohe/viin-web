@@ -4,11 +4,15 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { Chat } from './pages/Chat';
 import { Dashboard } from './pages/Dashboard';
-import { Landing } from './pages/Landing';
 import { SignIn } from './pages/SignIn';
 import { SignUp } from './pages/SignUp';
+import { Clients } from './pages/town/Clients';
+import { Home } from './pages/town/Home';
+import { Pricing } from './pages/town/Pricing';
+import { Work } from './pages/town/Work';
 import { TradingLanding } from './pages/TradingLanding';
 import { VerifyOtp } from './pages/VerifyOtp';
+import './pages/town/town.css';
 
 export default function App() {
   return (
@@ -16,7 +20,10 @@ export default function App() {
       <BrowserRouter>
         <Layout>
           <Routes>
-            <Route path="/" element={<Landing />} />
+            <Route path="/" element={<Home />} />
+            <Route path="/pricing" element={<Pricing />} />
+            <Route path="/work" element={<Work />} />
+            <Route path="/clients" element={<Clients />} />
             <Route path="/trading" element={<TradingLanding />} />
             <Route path="/signup" element={<SignUp />} />
             <Route path="/signin" element={<SignIn />} />
