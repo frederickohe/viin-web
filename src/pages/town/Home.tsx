@@ -80,31 +80,6 @@ function OfferIcon({ name }: { name: (typeof OFFERS)[number]['icon'] }) {
   );
 }
 
-function CityFrame() {
-  const heights = ['78%', '100%', '58%', '86%', '46%'];
-
-  return (
-    <div className="web-shot" aria-hidden>
-      <div className="shot-half shot-half--sky">
-        <span className="sky-glow" />
-        <div className="buildings">
-          {heights.map((height) => (
-            <i key={height} style={{ height }} />
-          ))}
-        </div>
-      </div>
-      <div className="shot-half shot-half--street">
-        <span className="block block-l" />
-        <span className="block block-r" />
-        <span className="trail trail-a" />
-        <span className="trail trail-b" />
-        <span className="trail trail-c" />
-        <span className="trail trail-d" />
-      </div>
-    </div>
-  );
-}
-
 export function Home() {
   useDocumentTitle('DeepTown — AI content for businesses');
 
@@ -112,7 +87,17 @@ export function Home() {
     <div className="town">
       <TopBar />
       <section className="web-hero">
-        <CityFrame />
+        <video
+          className="web-hero-video"
+          src="/videos/landing.mp4"
+          poster="/videos/landing.jpg"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden
+        />
         <div className="web-copy">
           <h1>Create Engaging Ads with AI</h1>
           <p className="lead">
@@ -154,7 +139,7 @@ export function Home() {
           <Link to="/work">See all</Link>
         </div>
         <div className="work-grid">
-          {ads.map((ad) => (
+          {ads.slice(0, 4).map((ad) => (
             <AdCard key={ad.id} ad={ad} />
           ))}
         </div>

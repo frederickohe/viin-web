@@ -43,14 +43,13 @@ export const slides = [
 
 export type SceneName = (typeof slides)[number]['scene'];
 
-export type ArtId = 'market' | 'skin' | 'kickoff' | 'lunch' | 'house' | 'checkup';
 export type Ad = {
   id: string;
   title: string;
   blurb: string;
-  format: 'Video' | 'Flyer';
   badge?: 'NEW' | 'HOT';
-  art: ArtId;
+  video: string;
+  poster: string;
 };
 
 export type Client = {
@@ -71,51 +70,55 @@ export type Plan = {
   cta: string;
 };
 
+function adMedia(name: string) {
+  return { video: `/videos/ads/${name}.mp4`, poster: `/videos/ads/${name}.jpg` };
+}
+
 export const ads: Ad[] = [
   {
-    id: 'market',
-    title: 'Night Market',
-    blurb: 'A launch film for a late-night offer.',
-    format: 'Video',
+    id: 'market-gold',
+    title: 'Market Gold',
+    blurb: 'A fashion film set in an open-air market.',
     badge: 'NEW',
-    art: 'market',
+    ...adMedia('fabric-market'),
   },
   {
-    id: 'skin',
-    title: 'Glass Skin',
-    blurb: 'A product film for a new drop.',
-    format: 'Video',
-    art: 'skin',
+    id: 'leather-sneakers',
+    title: 'Leather Sneakers',
+    blurb: 'A spotlight product film for a new pair.',
+    ...adMedia('leather-spotlight'),
   },
   {
-    id: 'kickoff',
-    title: 'Kickoff',
-    blurb: 'A short spot for a class launch.',
-    format: 'Video',
+    id: 'jbl-headphones',
+    title: 'JBL Headphones',
+    blurb: 'A product film on black obsidian.',
     badge: 'HOT',
-    art: 'kickoff',
+    ...adMedia('jbl-headphones'),
   },
   {
-    id: 'lunch',
-    title: 'Lunch Rush',
-    blurb: 'A weekday offer flyer.',
-    format: 'Flyer',
+    id: 'silver-platter',
+    title: 'Silver Platter',
+    blurb: 'A dinner-party film for a premium venue.',
+    ...adMedia('silver-platter'),
+  },
+  {
+    id: 'bomber-jacket',
+    title: 'Bomber Jacket',
+    blurb: 'Close detail for a seasonal drop.',
+    ...adMedia('bomber-jacket'),
+  },
+  {
+    id: 'brown-cap',
+    title: 'Brown Cap',
+    blurb: 'A short product loop for a headwear line.',
     badge: 'HOT',
-    art: 'lunch',
+    ...adMedia('brown-cap'),
   },
   {
-    id: 'house',
-    title: 'Open House',
-    blurb: 'A short listing film.',
-    format: 'Video',
-    art: 'house',
-  },
-  {
-    id: 'checkup',
-    title: 'Checkup',
-    blurb: 'An appointment flyer.',
-    format: 'Flyer',
-    art: 'checkup',
+    id: 'fedora',
+    title: 'Fedora',
+    blurb: 'A spotlight film for a classic hat.',
+    ...adMedia('fedora-spotlight'),
   },
 ];
 

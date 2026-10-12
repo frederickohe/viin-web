@@ -1,6 +1,6 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { type Ad, type ArtId, type Client, type SceneName } from './data';
+import { type Ad, type Client, type SceneName } from './data';
 
 export function useDocumentTitle(title: string) {
   useEffect(() => {
@@ -23,8 +23,8 @@ export function TopBar() {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <Link to="/" className="wordmark">
-          DeepTown
+        <Link to="/" className="wordmark" aria-label="DeepTown">
+          <img src="/deeptown-logo.png" alt="" width={757} height={227} />
         </Link>
         <nav className="nav-links" aria-label="Primary">
           <Link to="/work" className={pathname === '/work' ? 'is-on' : undefined}>
@@ -126,25 +126,49 @@ export function HeroScene({ name }: { name: SceneName }) {
   );
 }
 
-export function Poster({ art }: { art: ArtId }) {
-  return (
-    <div className={`poster poster--${art}`} aria-hidden>
-      <span className="p1" />
-      <span className="p2" />
-      <span className="p3" />
-      <span className="p4" />
-    </div>
-  );
-}
+/** Muted loop that only plays while on screen, so a grid of ads doesn't stream every file at once. */
+function AdVideo({ ad, controls = false }: { ad: Ad; controls?: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
 
-function formatLine(ad: Ad) {
-  return ad.format === 'Video' ? 'Video · 60s max' : 'AI flyer';
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <video
+      ref={ref}
+      className="shot-video"
+      src={ad.video}
+      poster={ad.poster}
+      muted
+      loop
+      playsInline
+      preload="none"
+      controls={controls}
+      aria-label={`${ad.title} ad`}
+    />
+  );
 }
 
 export function AdCard({ ad, detail = false }: { ad: Ad; detail?: boolean }) {
   const media = (
     <span className="shot-media">
-      <Poster art={ad.art} />
+      <AdVideo ad={ad} controls={detail} />
       {ad.badge && <span className={`flag flag--${ad.badge}`}>{ad.badge}</span>}
     </span>
   );
@@ -154,7 +178,7 @@ export function AdCard({ ad, detail = false }: { ad: Ad; detail?: boolean }) {
       <article id={ad.id} className="shot shot--block">
         {media}
         <span className="shot-title">{ad.title}</span>
-        <span className="meta">{formatLine(ad)}</span>
+        <span className="meta">Video ad</span>
         <span className="blurb">{ad.blurb}</span>
       </article>
     );
