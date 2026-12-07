@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { ads, clients } from './data';
 import { AdCard, ClientCard, TopBar, useDocumentTitle } from './ui';
 
@@ -81,6 +82,7 @@ function OfferIcon({ name }: { name: (typeof OFFERS)[number]['icon'] }) {
 }
 
 export function Home() {
+  const { token } = useAuth();
   useDocumentTitle('Viin — Agent console');
 
   return (
@@ -104,9 +106,14 @@ export function Home() {
             Videos and flyers for businesses that need something worth posting.
           </p>
           <p className="quiet">Up to 60 seconds. Order one piece, or take a pack.</p>
-          <Link to="/pricing" className="cta-pill">
-            See pricing
-          </Link>
+          <div className="web-actions">
+            <Link to={token ? '/dashboard' : '/signin'} className="cta-pill">
+              {token ? 'Open console' : 'Sign in'}
+            </Link>
+            <Link to="/pricing" className="cta-pill cta-pill--quiet">
+              See pricing
+            </Link>
+          </div>
         </div>
       </section>
 

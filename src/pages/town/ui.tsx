@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ViinMark } from '../../components/ViinMark';
+import { useAuth } from '../../context/AuthContext';
 import { type Ad, type Client, type SceneName } from './data';
 
 export function useDocumentTitle(title: string) {
@@ -19,7 +20,7 @@ export function useHashScroll() {
 
 export function TopBar() {
   const { pathname } = useLocation();
-  const onPricing = pathname === '/pricing';
+  const { token } = useAuth();
 
   return (
     <header className="topbar">
@@ -35,14 +36,19 @@ export function TopBar() {
           <Link to="/clients" className={pathname === '/clients' ? 'is-on' : undefined}>
             Clients
           </Link>
+          <Link to="/pricing" className={pathname === '/pricing' ? 'is-on' : undefined}>
+            Pricing
+          </Link>
         </nav>
-        <Link
-          to="/pricing"
-          className={onPricing ? 'sub-pill is-on' : 'sub-pill'}
-          aria-current={onPricing ? 'page' : undefined}
-        >
-          Pricing
-        </Link>
+        {token ? (
+          <Link to="/dashboard" className="sub-pill">
+            Console
+          </Link>
+        ) : (
+          <Link to="/signin" className="sub-pill">
+            Sign in
+          </Link>
+        )}
       </div>
     </header>
   );

@@ -198,6 +198,18 @@
   transform: translateY(-1px);
 }
 
+.web-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cta-pill--quiet {
+  background: transparent;
+  color: #f4f1ea;
+  box-shadow: inset 0 0 0 1px rgba(244, 241, 234, 0.28);
+}
+
 .dots {
   display: flex;
   align-items: center;
