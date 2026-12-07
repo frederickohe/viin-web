@@ -1,21 +1,11 @@
-import { type FormEvent, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { api, ApiError, type ViinService } from '../api/client';
-import { parseServiceParam, serviceLabel } from '../lib/services';
+import { type FormEvent, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api, ApiError } from '../api/client';
 
 export function SignUp() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const service = useMemo(
-    () => parseServiceParam(searchParams.get('service')),
-    [searchParams],
-  );
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  function setService(next: ViinService) {
-    setSearchParams({ service: next });
-  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -31,9 +21,9 @@ export function SignUp() {
         email: String(form.get('email') || '').trim(),
         phone,
         password: String(form.get('password') || ''),
-        services: [service],
+        services: ['assistant'],
       });
-      navigate('/verify', { state: { phone, service } });
+      navigate('/verify', { state: { phone, service: 'assistant' } });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Sign up failed. Please try again.');
     } finally {
@@ -45,28 +35,7 @@ export function SignUp() {
     <div className="auth-page">
       <div className="auth-card">
         <h1>Create your account</h1>
-        <p className="auth-sub">
-          One signup for Viin — choose the service you want to start with.
-        </p>
-
-        <div className="product-switch" role="tablist" aria-label="Service">
-          <button
-            type="button"
-            className={service === 'assistant' ? 'is-active' : ''}
-            onClick={() => setService('assistant')}
-          >
-            Task Assistant
-          </button>
-          <button
-            type="button"
-            className={service === 'trading' ? 'is-active' : ''}
-            onClick={() => setService('trading')}
-          >
-            Trading Bot
-          </button>
-        </div>
-
-        <span className="auth-service-pill">{serviceLabel(service)}</span>
+        <p className="auth-sub">One account for the Viin marketing workflow.</p>
 
         {error && <div className="alert alert-error">{error}</div>}
 
@@ -103,12 +72,12 @@ export function SignUp() {
             />
           </label>
           <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-            {loading ? 'Creating account…' : `Create ${serviceLabel(service)} account`}
+            {loading ? 'Creating account…' : 'Create account'}
           </button>
         </form>
 
         <p className="auth-footer">
-          Already have an account? <Link to={`/signin?service=${service}`}>Sign in</Link>
+          Already have an account? <Link to="/signin">Sign in</Link>
         </p>
       </div>
     </div>

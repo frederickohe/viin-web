@@ -16,11 +16,7 @@ export function hasService(user: UserProfile | null | undefined, service: ViinSe
   return userServices(user).includes(service);
 }
 
-export function defaultDashboardPath(user: UserProfile | null | undefined): string {
-  const services = userServices(user);
-  if (services.includes('trading') && !services.includes('assistant')) {
-    return '/dashboard/trading-bot';
-  }
+export function defaultDashboardPath(_user: UserProfile | null | undefined): string {
   return '/dashboard';
 }
 

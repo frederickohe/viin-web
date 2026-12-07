@@ -10,7 +10,6 @@ import { Clients } from './pages/town/Clients';
 import { Home } from './pages/town/Home';
 import { Pricing } from './pages/town/Pricing';
 import { Work } from './pages/town/Work';
-import { TradingLanding } from './pages/TradingLanding';
 import { VerifyOtp } from './pages/VerifyOtp';
 import './pages/town/town.css';
 
@@ -24,7 +23,7 @@ export default function App() {
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/work" element={<Work />} />
             <Route path="/clients" element={<Clients />} />
-            <Route path="/trading" element={<TradingLanding />} />
+            <Route path="/trading" element={<Navigate to="/" replace />} />
             <Route path="/signup" element={<SignUp />} />
             <Route path="/signin" element={<SignIn />} />
             <Route path="/verify" element={<VerifyOtp />} />
@@ -46,7 +45,7 @@ export default function App() {
             />
             <Route
               path="/settings/integrations"
-              element={<Navigate to="/dashboard/integrations" replace />}
+              element={<Navigate to="/dashboard" replace />}
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

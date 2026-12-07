@@ -8,7 +8,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const isChat = location.pathname === '/chat';
   const isDashboard = location.pathname.startsWith('/dashboard');
-  const isTradingMarketing = location.pathname === '/trading';
   const isTown = ['/', '/pricing', '/work', '/clients'].includes(location.pathname);
   const showChat = !token || hasService(user, 'assistant');
 
@@ -42,18 +41,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </>
           ) : (
             <>
-              {!isTradingMarketing && (
-                <Link to="/trading" className="nav-link">
-                  Trading Bot
-                </Link>
-              )}
               <Link to="/signin" className="nav-link">
                 Sign in
               </Link>
-              <Link
-                to={isTradingMarketing ? '/signup?service=trading' : '/signup?service=assistant'}
-                className="btn btn-primary btn-sm"
-              >
+              <Link to="/signup" className="btn btn-primary btn-sm">
                 Get started
               </Link>
             </>
