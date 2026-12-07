@@ -6,6 +6,7 @@ const NAV = [
   { to: '/dashboard/intelligence', label: 'Intelligence' },
   { to: '/dashboard/tasks', label: 'Tasks' },
   { to: '/dashboard/notifications', label: 'Notifications' },
+  { to: '/dashboard/settings', label: 'Settings' },
 ];
 
 export function DashboardLayout() {

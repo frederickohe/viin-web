@@ -321,6 +321,13 @@ export interface MarketingWorkspace {
     objectives: string;
     restrictions: string;
     social_accounts: Record<string, string>;
+    flow_mode: 'gates' | 'autonomous';
+    content_source: 'ai' | 'human';
+    trigger_weekday: number;
+    trigger_hour: number;
+    trigger_minute: number;
+    sms_phone: string;
+    notify_phone: string;
   };
   catalog: MarketingPackage[];
   week: { id: string; week_of: string; source: string; ideas: MarketingIdea[] } | null;

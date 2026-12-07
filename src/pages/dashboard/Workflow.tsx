@@ -1,5 +1,6 @@
 import { type PointerEvent as ReactPointerEvent, useMemo, useRef, useState } from 'react';
 import { api, type MarketingIdea, type MarketingTask, type MarketingWorkspace } from '../../api/client';
+import { FlowSettings } from './FlowSettings';
 import { KnowledgeEditor } from './KnowledgeEditor';
 import { useWorkspace } from './useWorkspace';
 import './workflow.css';
@@ -35,17 +36,18 @@ type LogLine = {
   at: string;
 };
 
-const NODE_W = 232;
-const NODE_H = 118;
+const NODE_W = 148;
+const NODE_H = 64;
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const LAYOUT: { id: NodeId; step: string; title: string; x: number; y: number }[] = [
-  { id: 'trigger', step: '01', title: 'Trigger', x: 48, y: 150 },
-  { id: 'knowledge', step: '02', title: 'Knowledge', x: 360, y: 150 },
-  { id: 'strategy', step: '03', title: 'Strategy', x: 672, y: 150 },
-  { id: 'approval', step: '04', title: 'Approval', x: 984, y: 150 },
-  { id: 'production', step: '05', title: 'Production', x: 1296, y: 150 },
-  { id: 'review', step: '06', title: 'Review', x: 1608, y: 150 },
-  { id: 'publish', step: '07', title: 'Publish', x: 1920, y: 150 },
-  { id: 'performance', step: '08', title: 'Performance', x: 2232, y: 150 },
+  { id: 'trigger', step: '01', title: 'Trigger', x: 16, y: 56 },
+  { id: 'knowledge', step: '02', title: 'Knowledge', x: 196, y: 56 },
+  { id: 'strategy', step: '03', title: 'Strategy', x: 376, y: 56 },
+  { id: 'approval', step: '04', title: 'Approval', x: 556, y: 56 },
+  { id: 'production', step: '05', title: 'Production', x: 736, y: 56 },
+  { id: 'review', step: '06', title: 'Review', x: 916, y: 56 },
+  { id: 'publish', step: '07', title: 'Publish', x: 1096, y: 56 },
+  { id: 'performance', step: '08', title: 'Performance', x: 1276, y: 56 },
 ];
 
 const STATUS_LABEL: Record<NodeStatus, string> = {
@@ -61,6 +63,28 @@ function clock() {
   return new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+function scheduleLabel(data: MarketingWorkspace | null) {
+  const business = data?.business;
+  if (!business) return 'Set a day and time';
+  const hh = String(business.trigger_hour ?? 9).padStart(2, '0');
+  const mm = String(business.trigger_minute ?? 0).padStart(2, '0');
+  return `${DAYS[business.trigger_weekday ?? 5] || 'Sat'} ${hh}:${mm}`;
+}
+
+function loadPositions(): Partial<Record<NodeId, { x: number; y: number }>> {
+  try {
+    const raw = JSON.parse(localStorage.getItem('viin-flow-nodes') || '{}') as Record<string, { x: number; y: number }>;
+    const next: Partial<Record<NodeId, { x: number; y: number }>> = {};
+    for (const node of LAYOUT) {
+      const point = raw[node.id];
+      if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) next[node.id] = point;
+    }
+    return next;
+  } catch {
+    return {};
+  }
+}
+
 function buildNodes(data: MarketingWorkspace | null, busy: string, runError: string): FlowNode[] {
   const ideas = data?.week?.ideas ?? [];
   const tasks = data?.tasks ?? [];
@@ -73,11 +97,13 @@ function buildNodes(data: MarketingWorkspace | null, busy: string, runError: str
   const pendingReview = tasks.flatMap((task) => task.versions).filter((version) => version.review_status === 'pending');
   const approvedCuts = tasks.flatMap((task) => task.versions).filter((version) => version.review_status === 'approved');
   const producing = tasks.some((task) => task.status === 'in_production') || busy === 'plan';
+  const autonomous = data?.business.flow_mode === 'autonomous';
+  const contentLine = data?.business.content_source === 'human' ? 'A person supplies the video' : 'AI generates the video';
 
   const byId: Record<NodeId, Pick<FlowNode, 'status' | 'detail' | 'error'>> = {
     trigger: {
       status: busy === 'plan' ? 'running' : 'ready',
-      detail: 'Manual run, or Saturday on the hour',
+      detail: scheduleLabel(data),
       error: '',
     },
     knowledge: {
@@ -91,22 +117,38 @@ function buildNodes(data: MarketingWorkspace | null, busy: string, runError: str
       error: runError,
     },
     approval: {
-      status: proposed.length ? 'waiting' : approved.length ? 'done' : 'idle',
-      detail: proposed.length ? `${proposed.length} waiting on you` : approved.length ? `${approved.length} approved` : 'No ideas to approve',
+      status: autonomous ? (ideas.length ? 'done' : 'idle') : proposed.length ? 'waiting' : approved.length ? 'done' : 'idle',
+      detail: autonomous
+        ? 'No strategy check'
+        : proposed.length
+          ? `${proposed.length} waiting on you`
+          : approved.length
+            ? `${approved.length} approved`
+            : 'No ideas to approve',
       error: '',
     },
     production: {
       status: taskError ? 'error' : producing && busy !== 'plan' ? 'running' : tasks.length ? 'done' : 'idle',
-      detail: tasks.length
-        ? `${tasks.length} in production${data?.keys.video ? '' : ' · video key missing'}`
-        : data?.keys.video
-          ? 'Veo is ready'
-          : 'Set GOOGLE_API_KEY and VEO_MODEL',
+      detail: tasks.length ? `${tasks.length} in production` : contentLine,
       error: taskError,
     },
     review: {
-      status: pendingReview.length ? 'waiting' : approvedCuts.length ? 'done' : 'idle',
-      detail: pendingReview.length ? `${pendingReview.length} cuts to review` : 'Nothing waiting for review',
+      status: autonomous
+        ? jobs.length || approvedCuts.length
+          ? 'done'
+          : pendingReview.length
+            ? 'running'
+            : 'idle'
+        : pendingReview.length
+          ? 'waiting'
+          : approvedCuts.length
+            ? 'done'
+            : 'idle',
+      detail: autonomous
+        ? 'No content check before posting'
+        : pendingReview.length
+          ? `${pendingReview.length} cuts to review`
+          : 'Nothing waiting for review',
       error: '',
     },
     publish: {
@@ -141,14 +183,22 @@ export function Workflow() {
   const { token, data, error, busy, run } = useWorkspace();
   const [selected, setSelected] = useState<NodeId>('trigger');
   const [pan, setPan] = useState({ x: 12, y: 28 });
+  const [positions, setPositions] = useState(loadPositions);
   const [runError, setRunError] = useState('');
   const [log, setLog] = useState<LogLine[]>([]);
   const [videoDrafts, setVideoDrafts] = useState<Record<string, string>>({});
   const [metricDrafts, setMetricDrafts] = useState<Record<string, string>>({});
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const nodeDrag = useRef<{ id: NodeId; x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
   const logId = useRef(0);
 
-  const nodes = useMemo(() => buildNodes(data, busy, runError), [data, busy, runError]);
+  const nodes = useMemo(() => {
+    return buildNodes(data, busy, runError).map((node) => ({
+      ...node,
+      x: positions[node.id]?.x ?? node.x,
+      y: positions[node.id]?.y ?? node.y,
+    }));
+  }, [data, busy, runError, positions]);
   const active = nodes.find((node) => node.id === selected) ?? nodes[0];
   const issues = nodes.filter((node) => node.error);
 
@@ -175,6 +225,39 @@ export function Workflow() {
     drag.current = null;
   }
 
+  function onNodeDown(event: ReactPointerEvent<HTMLButtonElement>, node: FlowNode) {
+    event.stopPropagation();
+    nodeDrag.current = { id: node.id, x: event.clientX, y: event.clientY, ox: node.x, oy: node.y, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onNodeMove(event: ReactPointerEvent<HTMLButtonElement>) {
+    const current = nodeDrag.current;
+    if (!current) return;
+    const dx = event.clientX - current.x;
+    const dy = event.clientY - current.y;
+    if (Math.hypot(dx, dy) > 3) current.moved = true;
+    if (!current.moved) return;
+    setPositions((prev) => ({
+      ...prev,
+      [current.id]: { x: Math.max(8, current.ox + dx), y: Math.max(8, current.oy + dy) },
+    }));
+  }
+
+  function onNodeUp() {
+    const current = nodeDrag.current;
+    nodeDrag.current = null;
+    if (!current) return;
+    if (!current.moved) {
+      setSelected(current.id);
+      return;
+    }
+    setPositions((prev) => {
+      localStorage.setItem('viin-flow-nodes', JSON.stringify(prev));
+      return prev;
+    });
+  }
+
   async function triggerFlow() {
     if (!token || busy) return;
     setSelected('strategy');
@@ -199,7 +282,7 @@ export function Workflow() {
           <p className="flow-kicker">Workflow</p>
           <h1>GiftMo marketing</h1>
         </div>
-        <p className="flow-bar-note">Drag the canvas. Tap a node to configure it.</p>
+        <p className="flow-bar-note">Drag a node to move it. Drag the background to pan. Tap a node to configure it.</p>
         <button type="button" className="btn btn-primary" disabled={!!busy || !token} onClick={triggerFlow}>
           {busy === 'plan' ? 'Running…' : 'Run workflow'}
         </button>
@@ -215,7 +298,7 @@ export function Workflow() {
           onPointerCancel={onCanvasUp}
         >
           <div className="flow-world" style={{ transform: `translate(${pan.x}px, ${pan.y}px)` }}>
-            <svg className="flow-edges" width="2520" height="460" aria-hidden>
+            <svg className="flow-edges" width="2200" height="700" aria-hidden>
               {nodes.slice(0, -1).map((node, index) => {
                 const next = nodes[index + 1];
                 const hot = node.status === 'error' || next.status === 'error';
@@ -234,7 +317,10 @@ export function Workflow() {
                 type="button"
                 className={`flow-node is-${node.status}${node.id === selected ? ' is-selected' : ''}`}
                 style={{ left: node.x, top: node.y, width: NODE_W, height: NODE_H }}
-                onClick={() => setSelected(node.id)}
+                onPointerDown={(event) => onNodeDown(event, node)}
+                onPointerMove={onNodeMove}
+                onPointerUp={onNodeUp}
+                onPointerCancel={onNodeUp}
               >
                 <span className="flow-port flow-port--in" />
                 <span className="flow-port flow-port--out" />
@@ -331,7 +417,8 @@ function NodeConfig({
   if (node === 'trigger') {
     return (
       <div className="flow-config">
-        <p>This starts at strategy. Saturday also plans on its own when the server clock hits that day.</p>
+        <p>The flow starts on its own at the time below. Ghana time. You can also run it now.</p>
+        <FlowSettings token={token} data={data} busy={busy} run={run} part="schedule" />
         <p className="dash-muted">
           {data.keys.text === 'none' ? 'Copy is using built-in rules.' : `Copy is ${data.keys.text}.`} Nothing publishes from this button.
         </p>
@@ -374,7 +461,12 @@ function NodeConfig({
     const ideas = data.week?.ideas ?? [];
     return (
       <div className="flow-config">
-        <p>An idea stays a draft until you approve it. Rejected ideas are not produced.</p>
+        <FlowSettings token={token} data={data} busy={busy} run={run} part="gates" />
+        <p>
+          {data.business.flow_mode === 'autonomous'
+            ? 'Autonomous mode approves the strategy and moves it into production.'
+            : 'An idea stays a draft until you approve it. Viin texts you when ideas are waiting.'}
+        </p>
         {!ideas.length && <p className="dash-muted">Run strategy first.</p>}
         {ideas.map((idea) => (
           <IdeaDecision key={idea.id} idea={idea} busy={busy} token={token} run={run} onLog={onLog} />
@@ -389,7 +481,12 @@ function NodeConfig({
     );
     return (
       <div className="flow-config">
-        <p>One video per approved idea. Choose Veo, or hand the script to a person.</p>
+        <FlowSettings token={token} data={data} busy={busy} run={run} part="content" />
+        <p>
+          {data.business.content_source === 'human'
+            ? 'Approved ideas wait for a person to send a public video link.'
+            : 'Approved ideas are generated with AI. The buttons below override one idea.'}
+        </p>
         {open.map((idea) => (
           <article key={idea.id}>
             <strong>{idea.title}</strong>
