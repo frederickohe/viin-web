@@ -332,7 +332,9 @@ function NodeConfig({
     return (
       <div className="flow-config">
         <p>This starts at strategy. Saturday also plans on its own when the server clock hits that day.</p>
-        <p className="dash-muted">Copy is {data.keys.text === 'none' ? 'using built-in rules' : data.keys.text}. Nothing publishes from this button.</p>
+        <p className="dash-muted">
+          {data.keys.text === 'none' ? 'Copy is using built-in rules.' : `Copy is ${data.keys.text}.`} Nothing publishes from this button.
+        </p>
         <button type="button" className="btn btn-primary btn-sm" disabled={!!busy} onClick={onRun}>
           {busy === 'plan' ? 'Running…' : 'Run from here'}
         </button>
