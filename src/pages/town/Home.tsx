@@ -81,7 +81,7 @@ function OfferIcon({ name }: { name: (typeof OFFERS)[number]['icon'] }) {
 }
 
 export function Home() {
-  useDocumentTitle('DeepTown — AI content for businesses');
+  useDocumentTitle('Viin — Agent console');
 
   return (
     <div className="town">

@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { hasService } from '../lib/services';
+import { ViinMark } from './ViinMark';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { token, user, signOut } = useAuth();
@@ -18,9 +19,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`app-shell${isChat ? ' app-shell--chat' : ''}${isDashboard ? ' app-shell--dashboard' : ''}`}>
       <header className="site-header">
-        <Link to="/" className="brand">
-          <img src="/viin-logo.png" alt="" className="brand-mark" width={28} height={28} />
+        <Link to="/" className="brand" aria-label="Viin">
+          <ViinMark />
           <span className="brand-name">Viin</span>
+          <span className="brand-kicker">Agent</span>
         </Link>
         <nav className="site-nav">
           {token ? (
@@ -61,7 +63,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main className="site-main">{children}</main>
       {!isChat && !isDashboard && (
         <footer className="site-footer">
-          <p>© {new Date().getFullYear()} Viin · deeptown.viin.app</p>
+          <p>© {new Date().getFullYear()} Viin · viin.app</p>
         </footer>
       )}
     </div>

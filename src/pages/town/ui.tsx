@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ViinMark } from '../../components/ViinMark';
 import { type Ad, type Client, type SceneName } from './data';
 
 export function useDocumentTitle(title: string) {
@@ -23,8 +24,9 @@ export function TopBar() {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <Link to="/" className="wordmark" aria-label="DeepTown">
-          <img src="/deeptown-logo.png" alt="" width={757} height={227} />
+        <Link to="/" className="wordmark" aria-label="Viin">
+          <ViinMark size={26} />
+          <span>Viin</span>
         </Link>
         <nav className="nav-links" aria-label="Primary">
           <Link to="/work" className={pathname === '/work' ? 'is-on' : undefined}>

@@ -8,7 +8,7 @@ export function Pricing() {
   const enterprise = plans.find((plan) => plan.group === 'enterprise');
 
   return (
-    <TownFrame title="Packages — DeepTown">
+    <TownFrame title="Packages — Viin">
       <h1 className="sub-title">Packages</h1>
       <p className="sub-lead">Prices in cedis. Every video is 60 seconds at most.</p>
 

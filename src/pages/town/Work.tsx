@@ -5,7 +5,7 @@ export function Work() {
   useHashScroll();
 
   return (
-    <TownFrame title="Ads — DeepTown">
+    <TownFrame title="Ads — Viin">
       <h1 className="sub-title">Ads</h1>
       <p className="sub-lead">Short vertical films made for feeds, stories, and reels.</p>
       <div className="mosaic">

@@ -44,11 +44,11 @@ export function DashboardLayout() {
     <div className="dashboard">
       <aside className="dashboard-sidebar">
         <div className="dashboard-sidebar-head">
-          <h2>{showTrading && !showAssistant ? 'Trading' : 'Control Center'}</h2>
+          <h2>{showTrading && !showAssistant ? 'Trading' : 'Console'}</h2>
           <p>
             {showTrading && !showAssistant
               ? 'Manage your trading bot'
-              : 'Configure your task assistant'}
+              : 'Viin agent'}
           </p>
         </div>
         <nav className="dashboard-nav">

@@ -5,7 +5,7 @@ export function Clients() {
   useHashScroll();
 
   return (
-    <TownFrame title="Clients — DeepTown">
+    <TownFrame title="Clients — Viin">
       <h1 className="sub-title">Clients</h1>
       <p className="sub-lead">Companies we make ads and flyers for.</p>
       <div className="mosaic mosaic--clients">
