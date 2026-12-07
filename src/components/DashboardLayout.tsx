@@ -16,6 +16,7 @@ const ASSISTANT_NAV = [
 ];
 
 const TRADING_NAV = [{ to: '/dashboard/trading-bot', label: 'Trading Bot', end: false }];
+const MARKETING_NAV = [{ to: '/dashboard/marketing', label: 'Marketing', end: false }];
 
 export function DashboardLayout() {
   const { user, token, refreshUser } = useAuth();
@@ -25,6 +26,7 @@ export function DashboardLayout() {
   const nav = [
     ...(showAssistant ? ASSISTANT_NAV : [{ to: '/dashboard/profile', label: 'Profile', end: false }]),
     ...(showTrading ? TRADING_NAV : []),
+    ...MARKETING_NAV,
   ];
 
   async function enroll(service: ViinService) {

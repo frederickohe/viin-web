@@ -13,6 +13,7 @@ import { Briefings } from './dashboard/Briefings';
 import { Subscription } from './dashboard/Subscription';
 import { Integrations } from './dashboard/Integrations';
 import { TradingBot } from './dashboard/TradingBot';
+import { Marketing } from './dashboard/Marketing';
 
 function DashboardHome() {
   const { user } = useAuth();
@@ -75,6 +76,7 @@ export function Dashboard() {
         <Route path="subscription" element={<Subscription />} />
         <Route path="integrations" element={<Integrations />} />
         <Route path="trading-bot" element={<TradingBotGate />} />
+        <Route path="marketing" element={<Marketing />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>

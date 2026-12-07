@@ -233,6 +233,103 @@ export interface MarketBarsResponse {
   bars: MarketBar[];
 }
 
+export interface MarketingPackage {
+  id: string;
+  name: string;
+  category_code: string;
+  level: string;
+  description: string;
+  contents: string;
+  audience: string;
+  price_ghs: number | null;
+  photo_url: string;
+  available: boolean;
+}
+
+export interface MarketingIdea {
+  id: string;
+  week_id: string;
+  package_id?: string | null;
+  title: string;
+  objective: string;
+  audience: string;
+  concept: string;
+  hook: string;
+  storyline: string;
+  visual_direction: string;
+  caption: string;
+  hashtags: string;
+  call_to_action: string;
+  platforms: string[];
+  suggested_day: string;
+  why: string;
+  status: string;
+  decision_note: string;
+}
+
+export interface MarketingVersion {
+  id: string;
+  task_id: string;
+  version_no: number;
+  video_url: string;
+  caption: string;
+  source: string;
+  review_status: string;
+  review_note: string;
+}
+
+export interface MarketingTask {
+  id: string;
+  idea_id: string;
+  path: string;
+  assignee: string;
+  status: string;
+  script: string;
+  storyboard: string;
+  error: string;
+  versions: MarketingVersion[];
+}
+
+export interface MarketingJob {
+  id: string;
+  version_id: string;
+  platform: string;
+  status: string;
+  public_url: string;
+  error: string;
+  metrics: {
+    views: number | null;
+    likes: number | null;
+    comments: number | null;
+    shares: number | null;
+    saves: number | null;
+    clicks: number | null;
+    enquiries: number | null;
+  } | null;
+}
+
+export interface MarketingWorkspace {
+  business: {
+    id: string;
+    name: string;
+    market: string;
+    store_url: string;
+    tagline: string;
+    description: string;
+    voice: string;
+    audience: string;
+    objectives: string;
+    restrictions: string;
+    social_accounts: Record<string, string>;
+  };
+  catalog: MarketingPackage[];
+  week: { id: string; week_of: string; source: string; ideas: MarketingIdea[] } | null;
+  tasks: MarketingTask[];
+  jobs: MarketingJob[];
+  lessons: { id: string; body: string }[];
+  keys: { text: string; video: boolean; zernio: boolean };
+}
+
 class ApiError extends Error {
   status: number;
 
@@ -525,6 +622,79 @@ export const api = {
 
   signOut: (token: string) =>
     request('/api/v1/auth/signout', { method: 'POST' }, token),
+
+  getMarketingWorkspace: (token: string) =>
+    request<MarketingWorkspace>('/api/v1/marketing/workspace', {}, token),
+
+  updateMarketingBusiness: (token: string, payload: Partial<MarketingWorkspace['business']>) =>
+    request<MarketingWorkspace>('/api/v1/marketing/business', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }, token),
+
+  addMarketingPackage: (token: string, payload: Partial<MarketingPackage> & { name: string }) =>
+    request<MarketingWorkspace>('/api/v1/marketing/catalog', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, token),
+
+  updateMarketingPackage: (token: string, packageId: string, payload: Partial<MarketingPackage>) =>
+    request<MarketingWorkspace>(`/api/v1/marketing/catalog/${packageId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }, token),
+
+  runMarketingStrategy: (token: string) =>
+    request<MarketingWorkspace>('/api/v1/marketing/strategy/run', { method: 'POST' }, token),
+
+  decideMarketingIdea: (token: string, ideaId: string, action: 'approve' | 'reject', note = '') =>
+    request<MarketingWorkspace>(`/api/v1/marketing/ideas/${ideaId}/decision`, {
+      method: 'POST',
+      body: JSON.stringify({ action, note }),
+    }, token),
+
+  openMarketingTask: (token: string, ideaId: string, path: 'ai' | 'human', assignee = '') =>
+    request<MarketingWorkspace>(`/api/v1/marketing/ideas/${ideaId}/tasks`, {
+      method: 'POST',
+      body: JSON.stringify({ path, assignee }),
+    }, token),
+
+  submitMarketingVideo: (token: string, taskId: string, videoUrl: string, caption: string) =>
+    request<MarketingWorkspace>(`/api/v1/marketing/tasks/${taskId}/submit`, {
+      method: 'POST',
+      body: JSON.stringify({ video_url: videoUrl, caption }),
+    }, token),
+
+  reviewMarketingVersion: (
+    token: string,
+    versionId: string,
+    action: 'approve' | 'revision' | 'reject',
+    note = '',
+    caption?: string,
+  ) =>
+    request<MarketingWorkspace>(`/api/v1/marketing/versions/${versionId}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ action, note, caption }),
+    }, token),
+
+  publishMarketingVersion: (token: string, versionId: string) =>
+    request<MarketingWorkspace>(`/api/v1/marketing/versions/${versionId}/publish`, {
+      method: 'POST',
+      body: JSON.stringify({ publish_now: true }),
+    }, token),
+
+  recordMarketingMetrics: (
+    token: string,
+    jobId: string,
+    payload: Partial<NonNullable<MarketingJob['metrics']>>,
+  ) =>
+    request<MarketingWorkspace>(`/api/v1/marketing/jobs/${jobId}/metrics`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, token),
+
+  writeMarketingLesson: (token: string) =>
+    request<MarketingWorkspace>('/api/v1/marketing/lessons', { method: 'POST' }, token),
 };
 
 export { ApiError };
