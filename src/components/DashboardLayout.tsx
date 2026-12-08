@@ -1,16 +1,20 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { api, type MarketingWorkspace } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import '../pages/dashboard/workflow.css';
 
 const NAV: { to: string; label: string; end?: boolean; also?: string }[] = [
   { to: '/dashboard', label: 'Strategies', end: true, also: '/dashboard/strategies' },
   { to: '/dashboard/workflow', label: 'Workflow' },
+  { to: '/dashboard/analytics', label: 'Analytics' },
   { to: '/dashboard/intelligence', label: 'Intelligence' },
   { to: '/dashboard/notifications', label: 'Notifications' },
   { to: '/dashboard/settings', label: 'Settings' },
 ];
 
 export function DashboardLayout() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const location = useLocation();
 
   return (
@@ -18,7 +22,7 @@ export function DashboardLayout() {
       <aside className="dashboard-sidebar">
         <div className="dashboard-sidebar-head">
           <h2>Console</h2>
-          <p>Viin agent</p>
+          <AgentSwitch token={token} />
         </div>
         <nav className="dashboard-nav">
           {NAV.map((item) => (
@@ -42,6 +46,61 @@ export function DashboardLayout() {
       <div className="dashboard-content">
         <Outlet />
       </div>
+    </div>
+  );
+}
+
+function AgentSwitch({ token }: { token: string | null }) {
+  const [agents, setAgents] = useState<NonNullable<MarketingWorkspace['agents']>>([]);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    api.getMarketingWorkspace(token).then((data) => setAgents(data.agents ?? [])).catch(() => setAgents([]));
+  }, [token]);
+
+  async function choose(agentId: string) {
+    if (!token || busy) return;
+    setBusy(true);
+    try {
+      await api.activateMarketingAgent(token, agentId);
+      window.location.assign('/dashboard');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addPersonal() {
+    if (!token || busy) return;
+    setBusy(true);
+    try {
+      await api.openPersonalAgent(token);
+      window.location.assign('/dashboard');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const hasPersonal = agents.some((agent) => agent.kind === 'personal');
+
+  return (
+    <div className="agent-switch">
+      {agents.map((agent) => (
+        <button
+          key={agent.id}
+          type="button"
+          className={agent.active ? 'is-active' : ''}
+          disabled={busy || agent.active}
+          onClick={() => choose(agent.id)}
+        >
+          {agent.name}
+        </button>
+      ))}
+      {!hasPersonal && (
+        <button type="button" disabled={busy} onClick={addPersonal}>
+          {busy ? 'Adding…' : 'Tech videos'}
+        </button>
+      )}
     </div>
   );
 }

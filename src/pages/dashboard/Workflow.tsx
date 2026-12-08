@@ -172,7 +172,7 @@ function buildNodes(data: MarketingWorkspace | null, busy: string, runError: str
     },
     performance: {
       status: data?.lessons.length ? 'done' : jobs.length ? 'ready' : 'idle',
-      detail: data?.lessons[0]?.body ? 'Lesson written' : 'Views and the weekly lesson',
+      detail: data?.lessons[0]?.body ? 'Lesson written' : 'Views on the analytics page',
       error: '',
     },
   };
@@ -197,7 +197,6 @@ export function Workflow() {
   const [runError, setRunError] = useState('');
   const [log, setLog] = useState<LogLine[]>([]);
   const [videoDrafts, setVideoDrafts] = useState<Record<string, string>>({});
-  const [metricDrafts, setMetricDrafts] = useState<Record<string, string>>({});
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const nodeDrag = useRef<{ id: NodeId; x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
   const logId = useRef(0);
@@ -360,8 +359,6 @@ export function Workflow() {
             run={run}
             videoDrafts={videoDrafts}
             setVideoDrafts={setVideoDrafts}
-            metricDrafts={metricDrafts}
-            setMetricDrafts={setMetricDrafts}
             onRun={triggerFlow}
             onLog={pushLog}
           />
@@ -460,8 +457,6 @@ function NodeConfig({
   run,
   videoDrafts,
   setVideoDrafts,
-  metricDrafts,
-  setMetricDrafts,
   onRun,
   onLog,
 }: {
@@ -472,8 +467,6 @@ function NodeConfig({
   run: ReturnType<typeof useWorkspace>['run'];
   videoDrafts: Record<string, string>;
   setVideoDrafts: (value: Record<string, string>) => void;
-  metricDrafts: Record<string, string>;
-  setMetricDrafts: (value: Record<string, string>) => void;
   onRun: () => void;
   onLog: (level: LogLine['level'], node: NodeId, text: string) => void;
 }) {
@@ -645,7 +638,6 @@ function NodeConfig({
   }
 
   if (node === 'publish') {
-    const ready = data.tasks.flatMap((task) => task.versions.filter((version) => version.review_status === 'approved'));
     return (
       <div className="flow-config">
         <p>Approved cuts go to the Instagram, TikTok, and YouTube accounts connected in Zernio. Facebook is not used.</p>
@@ -656,23 +648,7 @@ function NodeConfig({
             </li>
           ))}
         </ul>
-        {ready.map((version) => (
-          <article key={version.id}>
-            <strong>Version {version.version_no}</strong>
-            <p>{version.caption}</p>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={!!busy}
-              onClick={async () => {
-                const result = await run(version.id, () => api.publishMarketingVersion(token, version.id));
-                onLog('error' in result ? 'error' : 'info', 'publish', 'error' in result ? result.error : `Publish requested for version ${version.version_no}`);
-              }}
-            >
-              Publish
-            </button>
-          </article>
-        ))}
+        <p className="dash-muted">Posting starts from the strategy, with Continue to post. This node only shows where each video went.</p>
         {data.jobs.map((job) => (
           <article key={job.id}>
             <strong>
@@ -682,52 +658,15 @@ function NodeConfig({
             {job.error && <p className={job.status === 'skipped' ? 'dash-muted' : 'flow-inline-error'}>{job.error}</p>}
           </article>
         ))}
-        {!ready.length && !data.jobs.length && <p className="dash-muted">Approved videos publish from here.</p>}
+        {!data.jobs.length && <p className="dash-muted">Posted videos show here after you continue a strategy.</p>}
       </div>
     );
   }
 
   return (
     <div className="flow-config">
-      <p>After a post is live, record views. The lesson is written from what actually shipped.</p>
-      {data.jobs.map((job) => (
-        <form
-          key={job.id}
-          className="dash-form"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const views = Number(metricDrafts[job.id]);
-            if (!Number.isFinite(views)) return;
-            const result = await run(job.id, () => api.recordMarketingMetrics(token, job.id, { views }));
-            onLog('error' in result ? 'error' : 'info', 'performance', 'error' in result ? result.error : `Saved ${views} views for ${job.platform}`);
-          }}
-        >
-          <label>
-            {job.platform} views
-            <input
-              value={metricDrafts[job.id] || ''}
-              onChange={(event) => setMetricDrafts({ ...metricDrafts, [job.id]: event.target.value })}
-              inputMode="numeric"
-              placeholder="Views"
-            />
-          </label>
-          <button type="submit" className="btn btn-outline btn-sm" disabled={!!busy}>
-            Save views
-          </button>
-        </form>
-      ))}
-      {!data.jobs.length && <p className="dash-muted">Views appear after something is published.</p>}
-      <button
-        type="button"
-        className="btn btn-outline btn-sm"
-        disabled={!!busy}
-        onClick={async () => {
-          const result = await run('lesson', () => api.writeMarketingLesson(token));
-          onLog('error' in result ? 'error' : 'info', 'performance', 'error' in result ? result.error : 'Lesson written');
-        }}
-      >
-        Write this week’s lesson
-      </button>
+      <p>Views and likes live on the analytics dashboard, read from the platforms after a post is out.</p>
+      <Link to="/dashboard/analytics">Open analytics</Link>
       {data.lessons[0] && <p>{data.lessons[0].body}</p>}
     </div>
   );

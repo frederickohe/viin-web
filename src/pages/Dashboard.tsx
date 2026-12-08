@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { DashboardLayout } from '../components/DashboardLayout';
+import { Analytics } from './dashboard/Analytics';
 import { Intelligence } from './dashboard/Intelligence';
 import { Notifications } from './dashboard/Notifications';
 import { Settings } from './dashboard/Settings';
@@ -12,6 +13,7 @@ export function Dashboard() {
       <Route element={<DashboardLayout />}>
         <Route index element={<Strategies />} />
         <Route path="workflow" element={<Workflow />} />
+        <Route path="analytics" element={<Analytics />} />
         <Route path="strategies" element={<Navigate to="/dashboard" replace />} />
         <Route path="strategies/:ideaId" element={<Strategies />} />
         <Route path="intelligence" element={<Intelligence />} />

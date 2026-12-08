@@ -48,8 +48,9 @@ export function KnowledgeEditor({
   return (
     <div className="knowledge-editor">
       <p className="dash-muted">
-        {data.business.name} · {inStock} of {data.catalog.length} packages in stock. Strategy only
-        pitches what is on the shelf, and only at a price already stored.
+        {data.business.kind === 'personal'
+          ? `${data.business.name}. You film the videos. Strategies are topics, shot lists, and posts. No product catalog.`
+          : `${data.business.name} · ${inStock} of ${data.catalog.length} packages in stock. Strategy only pitches what is on the shelf, and only at a price already stored.`}
       </p>
       <form className="dash-form" onSubmit={saveBusiness}>
         <label>
@@ -83,6 +84,7 @@ export function KnowledgeEditor({
         </button>
       </form>
 
+      {data.business.kind !== 'personal' && <>
       <div className="mkt-stack">
         {data.catalog.map((item) => (
           <article key={item.id} className="knowledge-item">
@@ -125,6 +127,7 @@ export function KnowledgeEditor({
           Add package
         </button>
       </form>
+      </>}
     </div>
   );
 }

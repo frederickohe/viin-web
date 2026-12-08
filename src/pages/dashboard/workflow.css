@@ -452,6 +452,38 @@
   display: none;
 }
 
+.agent-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.agent-switch button {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.agent-switch button.is-active {
+  color: #14161c;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.analytics-totals {
+  display: flex;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.82rem;
+}
+
 .strategy-page {
   max-width: 820px;
 }

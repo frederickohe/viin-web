@@ -350,6 +350,7 @@ export interface MarketingWorkspace {
   business: {
     id: string;
     name: string;
+    kind: 'business' | 'personal' | string;
     market: string;
     store_url: string;
     tagline: string;
@@ -375,6 +376,7 @@ export interface MarketingWorkspace {
   tasks: MarketingTask[];
   jobs: MarketingJob[];
   lessons: { id: string; body: string }[];
+  agents?: { id: string; name: string; kind: string; active: boolean }[];
   keys: {
     text: string;
     video: boolean;
@@ -699,6 +701,27 @@ export const api = {
 
   getMarketingWorkspace: (token: string) =>
     request<MarketingWorkspace>('/api/v1/marketing/workspace', {}, token),
+
+  getMarketingAnalytics: (token: string) =>
+    request<{
+      posts: {
+        platform: string;
+        status: string;
+        url: string;
+        views: number | null;
+        likes: number | null;
+        comments: number | null;
+        shares: number | null;
+        published_at: string;
+        note: string;
+      }[];
+    }>('/api/v1/marketing/analytics', {}, token),
+
+  openPersonalAgent: (token: string) =>
+    request<MarketingWorkspace>('/api/v1/marketing/agents/personal', { method: 'POST' }, token),
+
+  activateMarketingAgent: (token: string, agentId: string) =>
+    request<MarketingWorkspace>(`/api/v1/marketing/agents/${agentId}/activate`, { method: 'POST' }, token),
 
   updateMarketingBusiness: (token: string, payload: Partial<MarketingWorkspace['business']>) =>
     request<MarketingWorkspace>('/api/v1/marketing/business', {
