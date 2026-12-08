@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 
 const NAV = [
   { to: '/dashboard', label: 'Workflow', end: true },
+  { to: '/dashboard/strategies', label: 'Strategies' },
   { to: '/dashboard/intelligence', label: 'Intelligence' },
   { to: '/dashboard/tasks', label: 'Tasks' },
   { to: '/dashboard/notifications', label: 'Notifications' },

@@ -254,6 +254,27 @@ export interface MarketingStep {
   status: 'open' | 'done' | string;
 }
 
+export interface MarketingPrompt {
+  id: string;
+  kind: 'image' | 'video' | 'resource' | string;
+  title: string;
+  prompt: string;
+}
+
+export interface MarketingSubmission {
+  id: string;
+  task_id: string;
+  kind: string;
+  title: string;
+  url: string;
+  caption: string;
+  status: string;
+  source: string;
+  note: string;
+  created_at?: string | null;
+  posts: { platform: string; status: string; public_url: string; error: string }[];
+}
+
 export interface MarketingIdea {
   id: string;
   week_id: string;
@@ -273,8 +294,14 @@ export interface MarketingIdea {
   why: string;
   brief: string;
   steps: MarketingStep[];
+  prompts: MarketingPrompt[];
   status: string;
   decision_note: string;
+}
+
+export interface MarketingStrategy extends MarketingIdea {
+  week_of: string;
+  submissions: MarketingSubmission[];
 }
 
 export interface MarketingVersion {
@@ -344,6 +371,7 @@ export interface MarketingWorkspace {
   };
   catalog: MarketingPackage[];
   week: { id: string; week_of: string; source: string; owner_note: string; ideas: MarketingIdea[] } | null;
+  strategies: MarketingStrategy[];
   tasks: MarketingTask[];
   jobs: MarketingJob[];
   lessons: { id: string; body: string }[];

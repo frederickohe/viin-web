@@ -451,3 +451,58 @@
 .task-board .btn input {
   display: none;
 }
+
+.strategy-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.strategy-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+
+.strategy-card strong {
+  font-size: 1.05rem;
+}
+
+.strategy-card p {
+  margin: 0.3rem 0 0;
+}
+
+.strategy-detail section {
+  margin-top: 1.6rem;
+}
+
+.strategy-detail h2,
+.strategy-detail h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1rem;
+}
+
+.strategy-prompt {
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.strategy-prompt span {
+  display: block;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.strategy-prompt video {
+  display: block;
+  width: min(100%, 420px);
+  margin-top: 0.6rem;
+  background: #000;
+}

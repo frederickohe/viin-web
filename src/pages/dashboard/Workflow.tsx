@@ -1,4 +1,5 @@
 import { type PointerEvent as ReactPointerEvent, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, type MarketingIdea, type MarketingTask, type MarketingWorkspace } from '../../api/client';
 import { FlowSettings } from './FlowSettings';
 import { KnowledgeEditor } from './KnowledgeEditor';
@@ -444,18 +445,7 @@ function StrategyPanel({
             {idea.objective} · {idea.suggested_day} · {idea.status}
           </p>
           <p>{idea.concept}</p>
-          {idea.brief && <p className="strategy-brief">{idea.brief}</p>}
-          {!!idea.steps?.length && (
-            <ol className="strategy-steps">
-              {idea.steps.map((step) => (
-                <li key={step.id}>
-                  <span>{step.kind === 'content' ? 'Content' : 'Work'}</span>
-                  <strong>{step.title}</strong>
-                  {step.detail && <p>{step.detail}</p>}
-                </li>
-              ))}
-            </ol>
-          )}
+          <Link to={`/dashboard/strategies/${idea.id}`}>Open this strategy</Link>
         </article>
       ))}
     </div>
