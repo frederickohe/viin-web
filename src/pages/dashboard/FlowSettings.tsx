@@ -21,20 +21,23 @@ export function FlowSettings({
   part?: 'all' | 'schedule' | 'gates' | 'content';
 }) {
   const business = data.business;
-  const [flowMode, setFlowMode] = useState(business.flow_mode || 'gates');
+  const [gateGeneration, setGateGeneration] = useState(business.gate_generation !== false);
+  const [gatePosting, setGatePosting] = useState(business.gate_posting !== false);
   const [contentSource, setContentSource] = useState(business.content_source || 'ai');
   const [weekday, setWeekday] = useState(business.trigger_weekday ?? 5);
   const [time, setTime] = useState(clockValue(business.trigger_hour, business.trigger_minute));
   const [phone, setPhone] = useState(business.sms_phone || '');
 
   useEffect(() => {
-    setFlowMode(business.flow_mode || 'gates');
+    setGateGeneration(business.gate_generation !== false);
+    setGatePosting(business.gate_posting !== false);
     setContentSource(business.content_source || 'ai');
     setWeekday(business.trigger_weekday ?? 5);
     setTime(clockValue(business.trigger_hour, business.trigger_minute));
     setPhone(business.sms_phone || '');
   }, [
-    business.flow_mode,
+    business.gate_generation,
+    business.gate_posting,
     business.content_source,
     business.trigger_weekday,
     business.trigger_hour,
@@ -46,7 +49,10 @@ export function FlowSettings({
     event.preventDefault();
     const [hourText, minuteText] = time.split(':');
     const fields: Fields = {};
-    if (part === 'all' || part === 'gates') fields.flow_mode = flowMode;
+    if (part === 'all' || part === 'gates') {
+      fields.gate_generation = gateGeneration;
+      fields.gate_posting = gatePosting;
+    }
     if (part === 'all' || part === 'content') fields.content_source = contentSource;
     if (part === 'all' || part === 'schedule') {
       fields.trigger_weekday = weekday;
@@ -65,31 +71,34 @@ export function FlowSettings({
     <form className="dash-form flow-settings" onSubmit={save}>
       {showGates && (
         <fieldset className="flow-choice">
-          <legend>Who checks the work</legend>
+          <legend>Human gates</legend>
           <label>
             <input
-              type="radio"
-              name="flow_mode"
-              checked={flowMode === 'autonomous'}
-              onChange={() => setFlowMode('autonomous')}
+              type="checkbox"
+              checked={gateGeneration}
+              onChange={(event) => setGateGeneration(event.target.checked)}
             />
             <span>
-              <strong>Fully autonomous</strong>
-              Strategy and the finished video are approved on their own, then posted.
+              <strong>Approve the strategy</strong>
+              Viin waits for you before anyone makes the video. Leave this off and production starts on its own.
             </span>
           </label>
           <label>
             <input
-              type="radio"
-              name="flow_mode"
-              checked={flowMode === 'gates'}
-              onChange={() => setFlowMode('gates')}
+              type="checkbox"
+              checked={gatePosting}
+              onChange={(event) => setGatePosting(event.target.checked)}
             />
             <span>
-              <strong>Human gates</strong>
-              You approve the strategy and the video before anything is posted. Viin texts you when a gate is waiting.
+              <strong>Approve before posting</strong>
+              A finished video waits until you post it. Leave this off and it publishes on its own.
             </span>
           </label>
+          <p className="dash-muted">
+            {gateGeneration || gatePosting
+              ? 'Viin texts you when a gate you left on is waiting.'
+              : 'Both gates are off. The flow runs through without stopping.'}
+          </p>
         </fieldset>
       )}
 
@@ -117,7 +126,7 @@ export function FlowSettings({
             />
             <span>
               <strong>A person provides it</strong>
-              Viin keeps the script and waits for a public video link.
+              Viin keeps the script. Upload the video in Tasks, then continue to post.
             </span>
           </label>
         </fieldset>

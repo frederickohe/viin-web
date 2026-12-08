@@ -97,7 +97,8 @@ function buildNodes(data: MarketingWorkspace | null, busy: string, runError: str
   const pendingReview = tasks.flatMap((task) => task.versions).filter((version) => version.review_status === 'pending');
   const approvedCuts = tasks.flatMap((task) => task.versions).filter((version) => version.review_status === 'approved');
   const producing = tasks.some((task) => task.status === 'in_production') || busy === 'plan';
-  const autonomous = data?.business.flow_mode === 'autonomous';
+  const generationGate = data?.business.gate_generation !== false;
+  const postingGate = data?.business.gate_posting !== false;
   const contentLine = data?.business.content_source === 'human' ? 'A person supplies the video' : 'AI generates the video';
 
   const byId: Record<NodeId, Pick<FlowNode, 'status' | 'detail' | 'error'>> = {
@@ -117,14 +118,22 @@ function buildNodes(data: MarketingWorkspace | null, busy: string, runError: str
       error: runError,
     },
     approval: {
-      status: autonomous ? (ideas.length ? 'done' : 'idle') : proposed.length ? 'waiting' : approved.length ? 'done' : 'idle',
-      detail: autonomous
-        ? 'No strategy check'
-        : proposed.length
+      status: generationGate
+        ? proposed.length
+          ? 'waiting'
+          : approved.length
+            ? 'done'
+            : 'idle'
+        : ideas.length
+          ? 'done'
+          : 'idle',
+      detail: generationGate
+        ? proposed.length
           ? `${proposed.length} waiting on you`
           : approved.length
             ? `${approved.length} approved`
-            : 'No ideas to approve',
+            : 'No ideas to approve'
+        : 'Strategy check is off',
       error: '',
     },
     production: {
@@ -133,22 +142,22 @@ function buildNodes(data: MarketingWorkspace | null, busy: string, runError: str
       error: taskError,
     },
     review: {
-      status: autonomous
-        ? jobs.length || approvedCuts.length
-          ? 'done'
-          : pendingReview.length
-            ? 'running'
-            : 'idle'
-        : pendingReview.length
+      status: postingGate
+        ? pendingReview.length
           ? 'waiting'
           : approvedCuts.length
             ? 'done'
+            : 'idle'
+        : jobs.length || approvedCuts.length
+          ? 'done'
+          : pendingReview.length
+            ? 'running'
             : 'idle',
-      detail: autonomous
-        ? 'No content check before posting'
-        : pendingReview.length
+      detail: postingGate
+        ? pendingReview.length
           ? `${pendingReview.length} cuts to review`
-          : 'Nothing waiting for review',
+          : 'Nothing waiting for review'
+        : 'Posting check is off',
       error: '',
     },
     publish: {
@@ -262,7 +271,9 @@ export function Workflow() {
     if (!token || busy) return;
     setSelected('strategy');
     pushLog('info', 'trigger', 'Run started');
-    const result = await run('plan', () => api.runMarketingStrategy(token));
+    const result = await run('plan', () =>
+      api.runMarketingStrategy(token, { replace: true, owner_note: data?.week?.owner_note || '' }),
+    );
     if ('error' in result) {
       setRunError(result.error);
       pushLog('error', 'strategy', result.error);
@@ -385,6 +396,72 @@ export function Workflow() {
   );
 }
 
+function StrategyPanel({
+  token,
+  data,
+  busy,
+  run,
+}: {
+  token: string;
+  data: MarketingWorkspace;
+  busy: string;
+  run: ReturnType<typeof useWorkspace>['run'];
+}) {
+  const [note, setNote] = useState(data.week?.owner_note || '');
+
+  async function plan(direction: string) {
+    await run('plan', () => api.runMarketingStrategy(token, { owner_note: direction.trim(), replace: true }));
+  }
+
+  return (
+    <div className="flow-config dash-form">
+      <p className="dash-muted">
+        {data.week
+          ? `Planned ${data.week.week_of} from ${data.week.source}. Each plan uses the business, the catalog, and past posts.`
+          : 'No plan yet. A run writes three strategies from the business and the packages that are in stock.'}
+      </p>
+      <label>
+        Your direction
+        <textarea
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          rows={4}
+          placeholder="Write the move you want. Viin will keep it and fill in the steps."
+        />
+      </label>
+      <div className="mkt-actions">
+        <button type="button" className="btn btn-primary btn-sm" disabled={!!busy || !note.trim()} onClick={() => plan(note)}>
+          {busy === 'plan' ? 'Planning…' : 'Perfect this'}
+        </button>
+        <button type="button" className="btn btn-outline btn-sm" disabled={!!busy} onClick={() => plan('')}>
+          Plan this week
+        </button>
+      </div>
+      {data.week?.ideas.map((idea) => (
+        <article key={idea.id}>
+          <strong>{idea.title}</strong>
+          <p className="dash-muted">
+            {idea.objective} · {idea.suggested_day} · {idea.status}
+          </p>
+          <p>{idea.concept}</p>
+          {idea.brief && <p className="strategy-brief">{idea.brief}</p>}
+          {!!idea.steps?.length && (
+            <ol className="strategy-steps">
+              {idea.steps.map((step) => (
+                <li key={step.id}>
+                  <span>{step.kind === 'content' ? 'Content' : 'Work'}</span>
+                  <strong>{step.title}</strong>
+                  {step.detail && <p>{step.detail}</p>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+}
+
 function NodeConfig({
   node,
   token,
@@ -434,27 +511,7 @@ function NodeConfig({
   }
 
   if (node === 'strategy') {
-    return (
-      <div className="flow-config">
-        <p className="dash-muted">
-          {data.week
-            ? `Planned ${data.week.week_of} from ${data.week.source}.`
-            : 'No plan yet. A run writes three ideas from packages that are in stock.'}
-        </p>
-        <button type="button" className="btn btn-primary btn-sm" disabled={!!busy} onClick={onRun}>
-          {busy === 'plan' ? 'Planning…' : 'Plan this week'}
-        </button>
-        {data.week?.ideas.map((idea) => (
-          <article key={idea.id}>
-            <strong>{idea.title}</strong>
-            <p className="dash-muted">
-              {idea.objective} · {idea.suggested_day} · {idea.status}
-            </p>
-            <p>{idea.concept}</p>
-          </article>
-        ))}
-      </div>
-    );
+    return <StrategyPanel token={token} data={data} busy={busy} run={run} />;
   }
 
   if (node === 'approval') {
@@ -463,9 +520,9 @@ function NodeConfig({
       <div className="flow-config">
         <FlowSettings token={token} data={data} busy={busy} run={run} part="gates" />
         <p>
-          {data.business.flow_mode === 'autonomous'
-            ? 'Autonomous mode approves the strategy and moves it into production.'
-            : 'An idea stays a draft until you approve it. Viin texts you when ideas are waiting.'}
+          {data.business.gate_generation === false
+            ? 'The generation check is off. A new strategy moves straight into production.'
+            : 'A strategy stays a draft until you approve it. Viin texts you when one is waiting.'}
         </p>
         {!ideas.length && <p className="dash-muted">Run strategy first.</p>}
         {ideas.map((idea) => (
@@ -484,7 +541,7 @@ function NodeConfig({
         <FlowSettings token={token} data={data} busy={busy} run={run} part="content" />
         <p>
           {data.business.content_source === 'human'
-            ? 'Approved ideas wait for a person to send a public video link.'
+            ? 'Approved ideas wait for a video upload in Tasks.'
             : 'Approved ideas are generated with AI. The buttons below override one idea.'}
         </p>
         {open.map((idea) => (
@@ -544,7 +601,12 @@ function NodeConfig({
     );
     return (
       <div className="flow-config">
-        <p>Nothing is published until you approve the cut.</p>
+        <FlowSettings token={token} data={data} busy={busy} run={run} part="gates" />
+        <p>
+          {data.business.gate_posting === false
+            ? 'The posting check is off. A finished video is published on its own.'
+            : 'A finished video waits here until you approve it. You can also post it from Tasks.'}
+        </p>
         {!versions.length && <p className="dash-muted">Cuts show up here after production.</p>}
         {versions.map(({ version, title }) => (
           <article key={version.id}>

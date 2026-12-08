@@ -246,6 +246,14 @@ export interface MarketingPackage {
   available: boolean;
 }
 
+export interface MarketingStep {
+  id: string;
+  kind: 'work' | 'content';
+  title: string;
+  detail: string;
+  status: 'open' | 'done' | string;
+}
+
 export interface MarketingIdea {
   id: string;
   week_id: string;
@@ -263,6 +271,8 @@ export interface MarketingIdea {
   platforms: string[];
   suggested_day: string;
   why: string;
+  brief: string;
+  steps: MarketingStep[];
   status: string;
   decision_note: string;
 }
@@ -287,6 +297,7 @@ export interface MarketingTask {
   script: string;
   storyboard: string;
   error: string;
+  draft_video_url: string;
   versions: MarketingVersion[];
 }
 
@@ -322,6 +333,8 @@ export interface MarketingWorkspace {
     restrictions: string;
     social_accounts: Record<string, string>;
     flow_mode: 'gates' | 'autonomous';
+    gate_generation: boolean;
+    gate_posting: boolean;
     content_source: 'ai' | 'human';
     trigger_weekday: number;
     trigger_hour: number;
@@ -330,7 +343,7 @@ export interface MarketingWorkspace {
     notify_phone: string;
   };
   catalog: MarketingPackage[];
-  week: { id: string; week_of: string; source: string; ideas: MarketingIdea[] } | null;
+  week: { id: string; week_of: string; source: string; owner_note: string; ideas: MarketingIdea[] } | null;
   tasks: MarketingTask[];
   jobs: MarketingJob[];
   lessons: { id: string; body: string }[];
@@ -380,6 +393,27 @@ async function request<T>(
   }
 
   if (res.status === 204) return {} as T;
+  return res.json() as Promise<T>;
+}
+
+async function upload<T>(path: string, file: File, token: string): Promise<T> {
+  const body = new FormData();
+  body.append('file', file);
+  const res = await fetch(`${API_URL}${path}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body,
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const payload = await res.json();
+      if (typeof payload.detail === 'string') detail = payload.detail;
+    } catch {
+      /* ignore */
+    }
+    throw new ApiError(String(detail), res.status);
+  }
   return res.json() as Promise<T>;
 }
 
@@ -651,8 +685,23 @@ export const api = {
       body: JSON.stringify(payload),
     }, token),
 
-  runMarketingStrategy: (token: string) =>
-    request<MarketingWorkspace>('/api/v1/marketing/strategy/run', { method: 'POST' }, token),
+  runMarketingStrategy: (token: string, payload: { owner_note?: string; replace?: boolean } = {}) =>
+    request<MarketingWorkspace>('/api/v1/marketing/strategy/run', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, token),
+
+  updateMarketingStep: (token: string, ideaId: string, stepId: string, status: 'open' | 'done') =>
+    request<MarketingWorkspace>(`/api/v1/marketing/ideas/${ideaId}/steps/${stepId}`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    }, token),
+
+  uploadMarketingVideo: (token: string, taskId: string, file: File) =>
+    upload<MarketingWorkspace>(`/api/v1/marketing/tasks/${taskId}/video`, file, token),
+
+  continueMarketingTask: (token: string, taskId: string) =>
+    request<MarketingWorkspace>(`/api/v1/marketing/tasks/${taskId}/continue`, { method: 'POST' }, token),
 
   decideMarketingIdea: (token: string, ideaId: string, action: 'approve' | 'reject', note = '') =>
     request<MarketingWorkspace>(`/api/v1/marketing/ideas/${ideaId}/decision`, {

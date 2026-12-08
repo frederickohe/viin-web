@@ -1,322 +1,141 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { api, ApiError, type MemoryList, type Reminder } from '../../api/client';
-import { useAuth } from '../../context/AuthContext';
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
+import { useState } from 'react';
+import { api, type MarketingTask } from '../../api/client';
+import { useWorkspace } from './useWorkspace';
+import './workflow.css';
 
 export function Tasks() {
-  const { token } = useAuth();
-  const [reminders, setReminders] = useState<Reminder[]>([]);
-  const [lists, setLists] = useState<MemoryList[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [tab, setTab] = useState<'reminders' | 'todos'>('reminders');
-
-  const [reminderBody, setReminderBody] = useState('');
-  const [reminderDue, setReminderDue] = useState('');
-  const [excludeFromPeriodBriefings, setExcludeFromPeriodBriefings] = useState(false);
-  const [newListName, setNewListName] = useState('');
-  const [newTodoText, setNewTodoText] = useState('');
-  const [selectedListId, setSelectedListId] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const load = useCallback(async () => {
-    if (!token) return;
-    setLoading(true);
-    try {
-      const [r, l] = await Promise.all([
-        api.getReminders(token),
-        api.getLists(token),
-      ]);
-      setReminders(r);
-      setLists(l);
-      if (!selectedListId && l.length) setSelectedListId(l[0].id);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to load tasks');
-    } finally {
-      setLoading(false);
-    }
-  }, [token, selectedListId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  async function handleCreateReminder(e: FormEvent) {
-    e.preventDefault();
-    if (!token || !reminderBody || !reminderDue) return;
-    setSaving(true);
-    setError('');
-    try {
-      await api.createReminder(token, {
-        body: reminderBody,
-        due_at: new Date(reminderDue).toISOString(),
-        delivery: {
-          channels: ['chat'],
-          ...(excludeFromPeriodBriefings
-            ? { exclude_from_period_briefings: true }
-            : {}),
-        },
-      });
-      setReminderBody('');
-      setReminderDue('');
-      setExcludeFromPeriodBriefings(false);
-      await load();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to create reminder');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleCancel(id: string) {
-    if (!token) return;
-    try {
-      await api.cancelReminder(token, id);
-      await load();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to cancel');
-    }
-  }
-
-  async function handleCreateList(e: FormEvent) {
-    e.preventDefault();
-    if (!token || !newListName) return;
-    setSaving(true);
-    try {
-      const list = await api.createList(token, newListName);
-      setNewListName('');
-      setSelectedListId(list.id);
-      await load();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to create list');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleAddTodo(e: FormEvent) {
-    e.preventDefault();
-    if (!token || !selectedListId || !newTodoText) return;
-    setSaving(true);
-    try {
-      await api.addListItem(token, selectedListId, newTodoText);
-      setNewTodoText('');
-      await load();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to add todo');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleComplete(listId: string, itemId: string) {
-    if (!token) return;
-    try {
-      await api.completeListItem(token, listId, itemId);
-      await load();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to complete');
-    }
-  }
-
-  const scheduled = reminders.filter((r) => r.status === 'SCHEDULED');
+  const { token, data, error, busy, run } = useWorkspace();
+  const [notice, setNotice] = useState('');
+  const ideas = (data?.week?.ideas ?? []).filter((idea) => idea.status !== 'rejected');
+  const work = ideas.flatMap((idea) =>
+    (idea.steps ?? [])
+      .filter((step) => step.kind !== 'content')
+      .map((step) => ({ idea, step })),
+  );
 
   return (
     <div className="dash-page">
       <header className="dash-header">
-        <h1>Tasks & reminders</h1>
-        <p>Create deadlines, recurring reminders, and open todo lists for your task assistant.</p>
+        <p className="flow-kicker">Tasks</p>
+        <h1>What to do this week</h1>
+        <p>
+          Work that is not a post, and the videos that need a file. Upload the video, then continue
+          the flow to post it.
+        </p>
       </header>
-
       {error && <div className="alert alert-error">{error}</div>}
-
-      <div className="dash-tabs">
-        <button
-          type="button"
-          className={`dash-tab${tab === 'reminders' ? ' dash-tab--active' : ''}`}
-          onClick={() => setTab('reminders')}
-        >
-          Reminders ({scheduled.length})
-        </button>
-        <button
-          type="button"
-          className={`dash-tab${tab === 'todos' ? ' dash-tab--active' : ''}`}
-          onClick={() => setTab('todos')}
-        >
-          Todo lists ({lists.length})
-        </button>
-      </div>
-
-      {tab === 'reminders' && (
-        <div className="dash-split">
-          <section className="dash-card">
-            <h3>New reminder</h3>
-            <form className="dash-form" onSubmit={handleCreateReminder}>
-              <label>
-                What to remind you about
-                <input
-                  value={reminderBody}
-                  onChange={(e) => setReminderBody(e.target.value)}
-                  placeholder="e.g. Submit quarterly report"
-                  required
-                />
-              </label>
-              <label>
-                Due date & time
-                <input
-                  type="datetime-local"
-                  value={reminderDue}
-                  onChange={(e) => setReminderDue(e.target.value)}
-                  required
-                />
-              </label>
-              <label className="dash-toggle">
-                <input
-                  type="checkbox"
-                  checked={excludeFromPeriodBriefings}
-                  onChange={(e) => setExcludeFromPeriodBriefings(e.target.checked)}
-                />
-                <span>Exclude from weekly & monthly briefings (one-time only)</span>
-              </label>
-              <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
-                Create reminder
-              </button>
-            </form>
-          </section>
-
-          <section className="dash-card dash-card--grow">
-            <h3>Scheduled reminders</h3>
-            {loading ? (
-              <p className="dash-muted">Loading…</p>
-            ) : scheduled.length === 0 ? (
-              <p className="dash-muted">No scheduled reminders. Add one or ask Viin in chat.</p>
-            ) : (
-              <ul className="dash-list">
-                {scheduled.map((r) => (
-                  <li key={r.id} className="dash-list-item">
-                    <div>
-                      <strong>{r.title || r.body}</strong>
-                      {r.title && <p className="dash-muted">{r.body}</p>}
-                      <span className="dash-badge">{formatDate(r.due_at)}</span>
-                      {r.rrule && <span className="dash-badge dash-badge--recurring">Recurring</span>}
-                      {!r.rrule &&
-                        Boolean(
-                          (r.delivery as { exclude_from_period_briefings?: boolean } | undefined)
-                            ?.exclude_from_period_briefings,
-                        ) && (
-                          <span className="dash-badge dash-badge--muted">
-                            Excluded from weekly/monthly
-                          </span>
-                        )}
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => handleCancel(r.id)}
-                    >
-                      Cancel
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      )}
-
-      {tab === 'todos' && (
-        <div className="dash-split">
-          <section className="dash-card">
-            <h3>New list</h3>
-            <form className="dash-form" onSubmit={handleCreateList}>
-              <label>
-                List name
-                <input
-                  value={newListName}
-                  onChange={(e) => setNewListName(e.target.value)}
-                  placeholder="e.g. Work tasks"
-                  required
-                />
-              </label>
-              <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
-                Create list
-              </button>
-            </form>
-
-            {lists.length > 0 && (
-              <>
-                <h3 className="dash-subhead">Add todo</h3>
-                <form className="dash-form" onSubmit={handleAddTodo}>
-                  <label>
-                    List
-                    <select
-                      value={selectedListId}
-                      onChange={(e) => setSelectedListId(e.target.value)}
-                    >
-                      {lists.map((l) => (
-                        <option key={l.id} value={l.id}>
-                          {l.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Task
-                    <input
-                      value={newTodoText}
-                      onChange={(e) => setNewTodoText(e.target.value)}
-                      placeholder="What needs doing?"
-                      required
-                    />
-                  </label>
-                  <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
-                    Add todo
-                  </button>
-                </form>
-              </>
-            )}
-          </section>
-
-          <section className="dash-card dash-card--grow">
-            <h3>Your lists</h3>
-            {loading ? (
-              <p className="dash-muted">Loading…</p>
-            ) : lists.length === 0 ? (
-              <p className="dash-muted">No lists yet. Create one or say &ldquo;add task buy milk&rdquo; in chat.</p>
-            ) : (
-              lists.map((list) => (
-                <div key={list.id} className="dash-list-group">
-                  <h4>{list.name}</h4>
-                  <ul className="dash-checklist">
-                    {list.items.map((item) => (
-                      <li key={item.id} className={item.completed_at ? 'dash-checklist--done' : ''}>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={!!item.completed_at}
-                            disabled={!!item.completed_at}
-                            onChange={() => handleComplete(list.id, item.id)}
-                          />
-                          <span>{item.text}</span>
-                        </label>
-                      </li>
-                    ))}
-                    {list.items.length === 0 && (
-                      <li className="dash-muted">No items in this list</li>
-                    )}
-                  </ul>
+      {notice && <p className="dash-muted">{notice}</p>}
+      {!data && !error && <p className="dash-muted">Loading tasks…</p>}
+      {data && token && (
+        <div className="task-board">
+          <section>
+            <h2>Work beside the posts</h2>
+            {!work.length && <p className="dash-muted">Run a strategy. Steps that are not a video show up here.</p>}
+            {work.map(({ idea, step }) => (
+              <article key={step.id}>
+                <div>
+                  <strong>{step.title}</strong>
+                  <p className="dash-muted">{idea.title}</p>
+                  {step.detail && <p>{step.detail}</p>}
                 </div>
-              ))
-            )}
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={!!busy}
+                  onClick={() =>
+                    run(step.id, () =>
+                      api.updateMarketingStep(token, idea.id, step.id, step.status === 'done' ? 'open' : 'done'),
+                    )
+                  }
+                >
+                  {step.status === 'done' ? 'Reopen' : 'Done'}
+                </button>
+              </article>
+            ))}
+          </section>
+          <section>
+            <h2>Videos</h2>
+            {!data.tasks.length && <p className="dash-muted">Approved strategies open a video task here.</p>}
+            {data.tasks.map((task) => (
+              <VideoTask
+                key={task.id}
+                task={task}
+                title={ideas.find((idea) => idea.id === task.idea_id)?.title || 'Video'}
+                token={token}
+                busy={busy}
+                run={run}
+                onNotice={setNotice}
+              />
+            ))}
           </section>
         </div>
       )}
     </div>
+  );
+}
+
+function VideoTask({
+  task,
+  title,
+  token,
+  busy,
+  run,
+  onNotice,
+}: {
+  task: MarketingTask;
+  title: string;
+  token: string;
+  busy: string;
+  run: ReturnType<typeof useWorkspace>['run'];
+  onNotice: (message: string) => void;
+}) {
+  const posted = task.status === 'published' || task.status === 'scheduled';
+  const ready = Boolean(task.draft_video_url) || task.versions.some((version) => version.video_url.startsWith('https://'));
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    onNotice('');
+    const result = await run(task.id, () => api.uploadMarketingVideo(token, task.id, file));
+    onNotice('error' in result ? result.error : 'Video stored. Continue when you want it posted.');
+  }
+
+  async function post() {
+    onNotice('');
+    const result = await run(`post-${task.id}`, () => api.continueMarketingTask(token, task.id));
+    onNotice('error' in result ? result.error : 'The video continued into posting.');
+  }
+
+  return (
+    <article>
+      <div>
+        <strong>{title}</strong>
+        <p className="dash-muted">
+          {task.path === 'human' ? 'You provide this video' : 'AI video'} · {task.status.replace(/_/g, ' ')}
+        </p>
+        {task.error && <p className="flow-inline-error">{task.error}</p>}
+        {task.status === 'in_production' && <p>The video is being made.</p>}
+      </div>
+      {!posted && (
+        <div className="mkt-actions">
+          <label className="btn btn-outline btn-sm">
+            {busy === task.id ? 'Uploading…' : task.draft_video_url ? 'Replace video' : 'Upload video'}
+            <input
+              type="file"
+              accept="video/mp4,video/quicktime,video/webm"
+              hidden
+              disabled={!!busy}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                upload(file);
+              }}
+            />
+          </label>
+          <button type="button" className="btn btn-primary btn-sm" disabled={!!busy || !ready} onClick={post}>
+            {busy === `post-${task.id}` ? 'Posting…' : 'Continue to post'}
+          </button>
+        </div>
+      )}
+    </article>
   );
 }
