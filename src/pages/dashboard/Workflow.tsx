@@ -94,7 +94,7 @@ function buildNodes(data: MarketingWorkspace | null, busy: string, runError: str
   const approved = ideas.filter((idea) => idea.status === 'approved');
   const inStock = data?.catalog.filter((item) => item.available).length ?? 0;
   const taskError = tasks.find((task) => task.error)?.error || '';
-  const jobError = jobs.find((job) => job.error)?.error || '';
+  const jobError = jobs.find((job) => job.error && job.status !== 'skipped')?.error || '';
   const pendingReview = tasks.flatMap((task) => task.versions).filter((version) => version.review_status === 'pending');
   const approvedCuts = tasks.flatMap((task) => task.versions).filter((version) => version.review_status === 'approved');
   const producing = tasks.some((task) => task.status === 'in_production') || busy === 'plan';
@@ -648,7 +648,14 @@ function NodeConfig({
     const ready = data.tasks.flatMap((task) => task.versions.filter((version) => version.review_status === 'approved'));
     return (
       <div className="flow-config">
-        <p>Approved cuts go out through Zernio to the account ids saved in Intelligence.</p>
+        <p>Approved cuts go to the Instagram, TikTok, and YouTube accounts connected in Zernio. Facebook is not used.</p>
+        <ul className="strategy-steps">
+          {(data.keys.accounts ?? []).map((account) => (
+            <li key={account.platform}>
+              {account.platform}: {account.connected ? account.name || 'connected' : 'not connected'}
+            </li>
+          ))}
+        </ul>
         {ready.map((version) => (
           <article key={version.id}>
             <strong>Version {version.version_no}</strong>
@@ -672,7 +679,7 @@ function NodeConfig({
               {job.platform} · {job.status}
             </strong>
             {job.public_url && <p>{job.public_url}</p>}
-            {job.error && <p className="flow-inline-error">{job.error}</p>}
+            {job.error && <p className={job.status === 'skipped' ? 'dash-muted' : 'flow-inline-error'}>{job.error}</p>}
           </article>
         ))}
         {!ready.length && !data.jobs.length && <p className="dash-muted">Approved videos publish from here.</p>}

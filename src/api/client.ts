@@ -375,7 +375,12 @@ export interface MarketingWorkspace {
   tasks: MarketingTask[];
   jobs: MarketingJob[];
   lessons: { id: string; body: string }[];
-  keys: { text: string; video: boolean; zernio: boolean };
+  keys: {
+    text: string;
+    video: boolean;
+    zernio: boolean;
+    accounts?: { platform: string; name: string; connected: boolean }[];
+  };
 }
 
 class ApiError extends Error {

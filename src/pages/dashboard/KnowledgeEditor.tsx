@@ -2,8 +2,6 @@ import { type FormEvent, useState } from 'react';
 import { api, type MarketingWorkspace } from '../../api/client';
 import type { RunResult } from './useWorkspace';
 
-const ACCOUNTS = ['instagram', 'facebook', 'tiktok', 'youtube'] as const;
-
 type Run = (label: string, action: () => Promise<MarketingWorkspace>) => Promise<RunResult>;
 
 export function KnowledgeEditor({
@@ -23,16 +21,11 @@ export function KnowledgeEditor({
   async function saveBusiness(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const social_accounts = { ...data.business.social_accounts };
-    for (const platform of ACCOUNTS) {
-      social_accounts[platform] = String(form.get(platform) || '').trim();
-    }
     await run('business', () =>
       api.updateMarketingBusiness(token, {
         store_url: String(form.get('store_url') || ''),
         voice: String(form.get('voice') || ''),
         restrictions: String(form.get('restrictions') || ''),
-        social_accounts,
       }),
     );
   }
@@ -71,12 +64,20 @@ export function KnowledgeEditor({
           Restrictions
           <textarea name="restrictions" rows={4} defaultValue={data.business.restrictions} />
         </label>
-        {ACCOUNTS.map((platform) => (
-          <label key={platform}>
-            Zernio {platform} account id
-            <input name={platform} defaultValue={data.business.social_accounts[platform] || ''} />
-          </label>
-        ))}
+        <div className="strategy-steps">
+          {(data.keys.accounts ?? [
+            { platform: 'instagram', name: '', connected: false },
+            { platform: 'tiktok', name: '', connected: false },
+            { platform: 'youtube', name: '', connected: false },
+          ]).map((account) => (
+            <p key={account.platform}>
+              <strong>{account.platform}</strong>
+              {' · '}
+              {account.connected ? account.name || 'Connected' : 'Not connected in Zernio'}
+            </p>
+          ))}
+          <p className="dash-muted">Posts go to Instagram, TikTok, and YouTube. Facebook is not used.</p>
+        </div>
         <button type="submit" className="btn btn-primary btn-sm" disabled={!!busy}>
           {busy === 'business' ? 'Saving…' : 'Save knowledge'}
         </button>
