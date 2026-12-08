@@ -731,6 +731,9 @@ export const api = {
   continueMarketingTask: (token: string, taskId: string) =>
     request<MarketingWorkspace>(`/api/v1/marketing/tasks/${taskId}/continue`, { method: 'POST' }, token),
 
+  deleteMarketingStrategy: (token: string, ideaId: string) =>
+    request<MarketingWorkspace>(`/api/v1/marketing/ideas/${ideaId}`, { method: 'DELETE' }, token),
+
   decideMarketingIdea: (token: string, ideaId: string, action: 'approve' | 'reject', note = '') =>
     request<MarketingWorkspace>(`/api/v1/marketing/ideas/${ideaId}/decision`, {
       method: 'POST',

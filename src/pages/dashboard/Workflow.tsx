@@ -531,7 +531,7 @@ function NodeConfig({
         <FlowSettings token={token} data={data} busy={busy} run={run} part="content" />
         <p>
           {data.business.content_source === 'human'
-            ? 'Approved ideas wait for a video upload in Tasks.'
+            ? 'Approved ideas wait for a video upload on the strategy.'
             : 'Approved ideas are generated with AI. The buttons below override one idea.'}
         </p>
         {open.map((idea) => (
@@ -595,7 +595,7 @@ function NodeConfig({
         <p>
           {data.business.gate_posting === false
             ? 'The posting check is off. A finished video is published on its own.'
-            : 'A finished video waits here until you approve it. You can also post it from Tasks.'}
+            : 'A finished video waits here until you approve it. You can also post it from the strategy.'}
         </p>
         {!versions.length && <p className="dash-muted">Cuts show up here after production.</p>}
         {versions.map(({ version, title }) => (

@@ -126,7 +126,7 @@ export function FlowSettings({
             />
             <span>
               <strong>A person provides it</strong>
-              Viin keeps the script. Upload the video in Tasks, then continue to post.
+              Viin keeps the script. Upload the video on the strategy, then continue to post.
             </span>
           </label>
         </fieldset>

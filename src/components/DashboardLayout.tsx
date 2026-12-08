@@ -1,17 +1,17 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-const NAV = [
-  { to: '/dashboard', label: 'Workflow', end: true },
-  { to: '/dashboard/strategies', label: 'Strategies' },
+const NAV: { to: string; label: string; end?: boolean; also?: string }[] = [
+  { to: '/dashboard', label: 'Strategies', end: true, also: '/dashboard/strategies' },
+  { to: '/dashboard/workflow', label: 'Workflow' },
   { to: '/dashboard/intelligence', label: 'Intelligence' },
-  { to: '/dashboard/tasks', label: 'Tasks' },
   { to: '/dashboard/notifications', label: 'Notifications' },
   { to: '/dashboard/settings', label: 'Settings' },
 ];
 
 export function DashboardLayout() {
   const { user } = useAuth();
+  const location = useLocation();
 
   return (
     <div className="dashboard">
@@ -26,9 +26,10 @@ export function DashboardLayout() {
               key={item.to}
               to={item.to}
               end={item.end}
-              className={({ isActive }) =>
-                `dashboard-nav-link${isActive ? ' dashboard-nav-link--active' : ''}`
-              }
+              className={({ isActive }) => {
+                const onStrategy = item.also ? location.pathname.startsWith(item.also) : false;
+                return `dashboard-nav-link${isActive || onStrategy ? ' dashboard-nav-link--active' : ''}`;
+              }}
             >
               {item.label}
             </NavLink>
