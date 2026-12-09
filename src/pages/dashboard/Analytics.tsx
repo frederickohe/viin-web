@@ -44,12 +44,22 @@ export function Analytics() {
       views: sum.views + (post.views || 0),
       likes: sum.likes + (post.likes || 0),
       comments: sum.comments + (post.comments || 0),
+      shares: sum.shares + (post.shares || 0),
     }),
-    { views: 0, likes: 0, comments: 0 },
+    { views: 0, likes: 0, comments: 0, shares: 0 },
   );
+  const platforms = ['tiktok', 'youtube', 'instagram'].map((platform) => {
+    const rows = posts.filter((post) => post.platform === platform);
+    return {
+      platform,
+      count: rows.length,
+      views: rows.reduce((sum, post) => sum + (post.views || 0), 0),
+      failed: rows.filter((post) => post.status === 'failed').length,
+    };
+  });
 
   return (
-    <div className="dash-page">
+    <div className="dash-page strategy-page">
       <header className="dash-header strategy-head">
         <div>
           <p className="flow-kicker">Analytics</p>
@@ -61,23 +71,61 @@ export function Analytics() {
         </button>
       </header>
       {error && <div className="alert alert-error">{error}</div>}
-      <div className="analytics-totals">
-        <span>{totals.views} views</span>
-        <span>{totals.likes} likes</span>
-        <span>{totals.comments} comments</span>
+      <div className="dash-stats">
+        <div className="dash-stat-card">
+          <span className="dash-stat-label">Views</span>
+          <span className="dash-stat-value">{totals.views}</span>
+        </div>
+        <div className="dash-stat-card">
+          <span className="dash-stat-label">Likes</span>
+          <span className="dash-stat-value">{totals.likes}</span>
+        </div>
+        <div className="dash-stat-card">
+          <span className="dash-stat-label">Comments</span>
+          <span className="dash-stat-value">{totals.comments}</span>
+        </div>
+        <div className="dash-stat-card">
+          <span className="dash-stat-label">Shares</span>
+          <span className="dash-stat-value">{totals.shares}</span>
+        </div>
+      </div>
+      <div className="dash-stats">
+        {platforms.map((row) => (
+          <div key={row.platform} className="dash-stat-card">
+            <span className="dash-stat-label">{row.platform}</span>
+            <span className="dash-stat-value dash-stat-value--sm">{row.views} views</span>
+            <span className="dash-muted">
+              {row.count} posts{row.failed ? ` · ${row.failed} failed` : ''}
+            </span>
+          </div>
+        ))}
       </div>
       {!loading && !posts.length && <p className="dash-muted">Nothing has been posted from this flow yet.</p>}
-      <div className="strategy-board">
+      <div className="dash-grid">
         {posts.map((post, index) => (
           <article key={`${post.platform}-${post.published_at}-${index}`} className="strategy-card">
             <header>
               <strong>{post.platform}</strong>
               <span className="strategy-status">{post.status || 'posted'}</span>
             </header>
-            <p>
-              {post.views ?? '–'} views · {post.likes ?? '–'} likes · {post.comments ?? '–'} comments
-              {post.shares != null ? ` · ${post.shares} shares` : ''}
-            </p>
+            <div className="analytics-metrics">
+              <div>
+                <strong>{post.views ?? '–'}</strong>
+                <span>Views</span>
+              </div>
+              <div>
+                <strong>{post.likes ?? '–'}</strong>
+                <span>Likes</span>
+              </div>
+              <div>
+                <strong>{post.comments ?? '–'}</strong>
+                <span>Comments</span>
+              </div>
+              <div>
+                <strong>{post.shares ?? '–'}</strong>
+                <span>Shares</span>
+              </div>
+            </div>
             {post.url && (
               <p>
                 <a href={post.url}>{post.url}</a>

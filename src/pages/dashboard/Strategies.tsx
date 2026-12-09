@@ -28,7 +28,7 @@ export function Strategies() {
     if (!token) return;
     setNotice('');
     const result = await run('plan', () => api.runMarketingStrategy(token, { replace: true }));
-    setNotice('error' in result ? result.error : 'New strategies are on the board.');
+    setNotice('error' in result ? result.error : 'New strategies were added. The ones already here stay, with their scores.');
   }
 
   return (
@@ -40,12 +40,12 @@ export function Strategies() {
           <p>
             {selected
               ? 'The tasks sit on this strategy, with the description, the prompts, and the files that came back.'
-              : 'Each strategy holds its own tasks. Open one to read the plan and the prompts.'}
+              : 'Kept strategies stay on the board. Score the ones that worked. The next suggestion reads those scores.'}
           </p>
         </div>
         {!selected && token && (
           <button type="button" className="btn btn-primary btn-sm" disabled={!!busy} onClick={plan}>
-            {busy === 'plan' ? 'Planning…' : 'Plan this week'}
+            {busy === 'plan' ? 'Planning…' : 'Suggest strategies'}
           </button>
         )}
       </header>
@@ -94,10 +94,38 @@ function StrategyBoard({
   onNotice: (message: string) => void;
 }) {
   if (!strategies.length) {
-    return <p className="dash-muted">No strategies yet. Plan this week and they will land here with their tasks.</p>;
+    return <p className="dash-muted">No strategies yet. Suggest some and they stay here, ready to score.</p>;
   }
+  const scored = strategies.filter((item) => item.score);
+  const average = scored.length
+    ? (scored.reduce((sum, item) => sum + (item.score || 0), 0) / scored.length).toFixed(1)
+    : '–';
+  const inMotion = strategies.filter((item) => item.status === 'approved').length;
+  const posted = strategies.filter((item) =>
+    item.submissions.some((submission) => submission.posts.some((post) => post.status === 'published')),
+  ).length;
+
   return (
-    <div className="strategy-board">
+    <>
+      <div className="dash-stats">
+        <div className="dash-stat-card">
+          <span className="dash-stat-label">Kept</span>
+          <span className="dash-stat-value">{strategies.length}</span>
+        </div>
+        <div className="dash-stat-card">
+          <span className="dash-stat-label">In motion</span>
+          <span className="dash-stat-value">{inMotion}</span>
+        </div>
+        <div className="dash-stat-card">
+          <span className="dash-stat-label">Posted</span>
+          <span className="dash-stat-value">{posted}</span>
+        </div>
+        <div className="dash-stat-card">
+          <span className="dash-stat-label">Average score</span>
+          <span className="dash-stat-value">{average}</span>
+        </div>
+      </div>
+    <div className="dash-grid">
       {strategies.map((strategy) => (
         <article key={strategy.id} className="strategy-card">
           <header>
@@ -115,6 +143,7 @@ function StrategyBoard({
             </span>
           </header>
           {strategy.concept && <p>{strategy.concept}</p>}
+          <ScoreControl strategy={strategy} token={token} busy={busy} run={run} />
           <StrategyTasks
             strategy={strategy}
             tasks={tasks.filter((task) => task.idea_id === strategy.id)}
@@ -130,6 +159,7 @@ function StrategyBoard({
         </article>
       ))}
     </div>
+    </>
   );
 }
 
@@ -166,6 +196,7 @@ function StrategyDetail({
         {strategy.suggested_day ? ` · ${strategy.suggested_day}` : ''}
         {strategy.audience ? ` · ${strategy.audience}` : ''}
       </p>
+      <ScoreControl strategy={strategy} token={token} busy={busy} run={run} />
 
       <section>
         <h2>Tasks</h2>
@@ -234,6 +265,37 @@ function StrategyDetail({
       </section>
 
       <DeleteStrategy ideaId={strategy.id} token={token} busy={busy} run={run} onNotice={onNotice} onDeleted={onDeleted} />
+    </div>
+  );
+}
+
+function ScoreControl({
+  strategy,
+  token,
+  busy,
+  run,
+}: {
+  strategy: MarketingStrategy;
+  token: string;
+  busy: string;
+  run: (label: string, action: () => Promise<import('../../api/client').MarketingWorkspace>) => Promise<RunResult>;
+}) {
+  return (
+    <div className="score-row">
+      <span>Score</span>
+      <div className="score-pips">
+        {[1, 2, 3, 4, 5].map((value) => (
+          <button
+            key={value}
+            type="button"
+            className={strategy.score === value ? 'is-on' : ''}
+            disabled={!!busy}
+            onClick={() => run(`score-${strategy.id}`, () => api.scoreMarketingStrategy(token, strategy.id, value))}
+          >
+            {value}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

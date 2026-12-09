@@ -297,6 +297,8 @@ export interface MarketingIdea {
   prompts: MarketingPrompt[];
   status: string;
   decision_note: string;
+  score: number | null;
+  score_note: string;
 }
 
 export interface MarketingStrategy extends MarketingIdea {
@@ -761,6 +763,12 @@ export const api = {
 
   deleteMarketingStrategy: (token: string, ideaId: string) =>
     request<MarketingWorkspace>(`/api/v1/marketing/ideas/${ideaId}`, { method: 'DELETE' }, token),
+
+  scoreMarketingStrategy: (token: string, ideaId: string, score: number, note = '') =>
+    request<MarketingWorkspace>(`/api/v1/marketing/ideas/${ideaId}/score`, {
+      method: 'POST',
+      body: JSON.stringify({ score, note }),
+    }, token),
 
   decideMarketingIdea: (token: string, ideaId: string, action: 'approve' | 'reject', note = '') =>
     request<MarketingWorkspace>(`/api/v1/marketing/ideas/${ideaId}/decision`, {
