@@ -765,29 +765,10 @@ export const api = {
       body: JSON.stringify(payload),
     }, token),
 
-  addMarketingStrategy: (
-    token: string,
-    payload: {
-      title: string;
-      objective?: string;
-      audience?: string;
-      concept?: string;
-      brief?: string;
-      hook?: string;
-      storyline?: string;
-      visual_direction?: string;
-      caption?: string;
-      hashtags?: string;
-      call_to_action?: string;
-      suggested_day?: string;
-      why?: string;
-      platforms?: string[];
-      tasks?: string;
-    },
-  ) =>
+  addMarketingStrategy: (token: string, note: string) =>
     request<MarketingWorkspace>('/api/v1/marketing/strategy', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ note }),
     }, token),
 
   updateMarketingStep: (token: string, ideaId: string, stepId: string, status: 'open' | 'done') =>

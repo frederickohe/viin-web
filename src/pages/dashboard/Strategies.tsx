@@ -65,7 +65,7 @@ export function Strategies() {
           run={run}
           onDone={() => {
             setAdding(false);
-            setNotice('Your strategy is on the board. Upload the video when it is ready to post.');
+            setNotice('Viin shaped your notes into a strategy. It is on the board.');
           }}
         />
       )}
@@ -95,8 +95,6 @@ export function Strategies() {
   );
 }
 
-const PLATFORMS = ['instagram', 'tiktok', 'youtube'] as const;
-
 function AddStrategy({
   token,
   busy,
@@ -108,120 +106,37 @@ function AddStrategy({
   run: (label: string, action: () => Promise<import('../../api/client').MarketingWorkspace>) => Promise<RunResult>;
   onDone: () => void;
 }) {
-  const [platforms, setPlatforms] = useState<string[]>(['instagram', 'tiktok', 'youtube']);
+  const [note, setNote] = useState('');
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const title = String(form.get('title') || '').trim();
-    if (!title || !platforms.length) return;
-    const result = await run('add-strategy', () =>
-      api.addMarketingStrategy(token, {
-        title,
-        objective: String(form.get('objective') || ''),
-        audience: String(form.get('audience') || ''),
-        suggested_day: String(form.get('suggested_day') || ''),
-        brief: String(form.get('brief') || ''),
-        concept: String(form.get('concept') || ''),
-        why: String(form.get('why') || ''),
-        hook: String(form.get('hook') || ''),
-        storyline: String(form.get('storyline') || ''),
-        visual_direction: String(form.get('visual_direction') || ''),
-        caption: String(form.get('caption') || ''),
-        hashtags: String(form.get('hashtags') || ''),
-        call_to_action: String(form.get('call_to_action') || ''),
-        tasks: String(form.get('tasks') || ''),
-        platforms,
-      }),
-    );
+    const text = note.trim();
+    if (text.length < 20) return;
+    const result = await run('add-strategy', () => api.addMarketingStrategy(token, text));
     if ('data' in result) onDone();
-  }
-
-  function togglePlatform(platform: string) {
-    setPlatforms((current) =>
-      current.includes(platform) ? current.filter((item) => item !== platform) : [...current, platform],
-    );
   }
 
   return (
     <form className="dash-form strategy-create" onSubmit={submit}>
-      <h2>Your strategy</h2>
+      <h2>Tell Viin the strategy</h2>
+      <p className="dash-muted">
+        Write as much as you know: the idea, who it is for, what happens in the video, the offer, and what you want people to do. Viin turns that into the strategy the board already uses.
+      </p>
       <label>
-        Title
-        <input name="title" required maxLength={160} placeholder="What this post is called" />
+        Your notes
+        <textarea
+          name="note"
+          rows={10}
+          required
+          minLength={20}
+          maxLength={8000}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          placeholder="A few sentences is enough. More detail makes a sharper strategy."
+        />
       </label>
-      <div className="strategy-create-row">
-        <label>
-          Objective
-          <input name="objective" placeholder="Awareness, sales, leads" />
-        </label>
-        <label>
-          Suggested day
-          <input name="suggested_day" placeholder="Monday" />
-        </label>
-      </div>
-      <label>
-        Who it is for
-        <input name="audience" placeholder="The person this should reach" />
-      </label>
-      <label>
-        Description
-        <textarea name="brief" rows={4} placeholder="What the strategy is, in plain words" />
-      </label>
-      <label>
-        Concept
-        <textarea name="concept" rows={3} placeholder="The idea in one short scene" />
-      </label>
-      <label>
-        Why this should work
-        <textarea name="why" rows={3} />
-      </label>
-      <label>
-        Hook
-        <textarea name="hook" rows={2} placeholder="The first line or first shot" />
-      </label>
-      <label>
-        Storyline
-        <textarea name="storyline" rows={4} placeholder="What happens in the video" />
-      </label>
-      <label>
-        How it should look
-        <textarea name="visual_direction" rows={3} />
-      </label>
-      <label>
-        Caption
-        <textarea name="caption" rows={3} />
-      </label>
-      <div className="strategy-create-row">
-        <label>
-          Hashtags
-          <input name="hashtags" placeholder="#GiftMo" />
-        </label>
-        <label>
-          Call to action
-          <input name="call_to_action" placeholder="What you want the viewer to do" />
-        </label>
-      </div>
-      <fieldset className="platform-picks">
-        <legend>Post to</legend>
-        {PLATFORMS.map((platform) => (
-          <label key={platform}>
-            <input
-              type="checkbox"
-              checked={platforms.includes(platform)}
-              onChange={() => togglePlatform(platform)}
-            />
-            {platform}
-          </label>
-        ))}
-      </fieldset>
-      <label>
-        Tasks
-        <textarea name="tasks" rows={3} placeholder="One task per line. A video task is added for you." />
-      </label>
-      {!platforms.length && <p className="flow-inline-error">Choose at least one platform.</p>}
-      <button type="submit" className="btn btn-primary btn-sm" disabled={!!busy || !platforms.length}>
-        {busy === 'add-strategy' ? 'Saving…' : 'Save strategy'}
+      <button type="submit" className="btn btn-primary btn-sm" disabled={!!busy || note.trim().length < 20}>
+        {busy === 'add-strategy' ? 'Shaping…' : 'Shape this strategy'}
       </button>
     </form>
   );
