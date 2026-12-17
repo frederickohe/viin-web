@@ -384,6 +384,13 @@ export interface MarketingWorkspace {
     video: boolean;
     zernio: boolean;
     accounts?: { platform: string; name: string; connected: boolean }[];
+    zernio_accounts?: {
+      index: number;
+      label: string;
+      source: 'server' | 'saved' | string;
+      removable: boolean;
+      profiles: { platform: string; name: string }[];
+    }[];
   };
 }
 
@@ -725,6 +732,15 @@ export const api = {
   activateMarketingAgent: (token: string, agentId: string) =>
     request<MarketingWorkspace>(`/api/v1/marketing/agents/${agentId}/activate`, { method: 'POST' }, token),
 
+  connectZernio: (token: string, apiKey: string) =>
+    request<MarketingWorkspace>('/api/v1/marketing/zernio', {
+      method: 'POST',
+      body: JSON.stringify({ api_key: apiKey }),
+    }, token),
+
+  disconnectZernio: (token: string, index: number) =>
+    request<MarketingWorkspace>(`/api/v1/marketing/zernio/${index}`, { method: 'DELETE' }, token),
+
   updateMarketingBusiness: (token: string, payload: Partial<MarketingWorkspace['business']>) =>
     request<MarketingWorkspace>('/api/v1/marketing/business', {
       method: 'PATCH',
@@ -745,6 +761,31 @@ export const api = {
 
   runMarketingStrategy: (token: string, payload: { owner_note?: string; replace?: boolean } = {}) =>
     request<MarketingWorkspace>('/api/v1/marketing/strategy/run', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, token),
+
+  addMarketingStrategy: (
+    token: string,
+    payload: {
+      title: string;
+      objective?: string;
+      audience?: string;
+      concept?: string;
+      brief?: string;
+      hook?: string;
+      storyline?: string;
+      visual_direction?: string;
+      caption?: string;
+      hashtags?: string;
+      call_to_action?: string;
+      suggested_day?: string;
+      why?: string;
+      platforms?: string[];
+      tasks?: string;
+    },
+  ) =>
+    request<MarketingWorkspace>('/api/v1/marketing/strategy', {
       method: 'POST',
       body: JSON.stringify(payload),
     }, token),

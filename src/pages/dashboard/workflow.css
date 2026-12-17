@@ -476,6 +476,40 @@
   border-color: var(--gold);
 }
 
+.agent-switch-error {
+  flex-basis: 100%;
+  margin: 0.15rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--error);
+}
+
+.analytics-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0.35rem 0 0;
+}
+
+.analytics-metrics div {
+  min-width: 0;
+}
+
+.analytics-metrics strong {
+  display: block;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+
+.analytics-metrics span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .analytics-totals {
   display: flex;
   gap: 1rem;
@@ -486,6 +520,51 @@
 
 .strategy-page {
   max-width: none;
+}
+
+.strategy-create {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.05rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #14161c;
+}
+
+.strategy-create h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.strategy-create-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.platform-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.platform-picks legend {
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.15rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.platform-picks label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text);
+  text-transform: capitalize;
 }
 
 .score-row {
@@ -525,29 +604,6 @@
   border-color: var(--gold);
 }
 
-.analytics-metrics {
-  display: flex;
-  gap: 1.25rem;
-  margin: 0.35rem 0 0;
-}
-
-.analytics-metrics div {
-  min-width: 4.5rem;
-}
-
-.analytics-metrics strong {
-  display: block;
-  font-size: 1.35rem;
-  color: var(--gold);
-}
-
-.analytics-metrics span {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
 .strategy-head {
   display: flex;
   flex-wrap: wrap;
@@ -566,11 +622,13 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  min-width: 0;
   padding: 1rem 1.05rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: #14161c;
   color: inherit;
+  overflow-wrap: anywhere;
 }
 
 .strategy-card header,
@@ -596,6 +654,13 @@
 .strategy-card p,
 .strategy-task p {
   margin: 0.3rem 0 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.strategy-card a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .strategy-card footer {

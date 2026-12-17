@@ -643,7 +643,7 @@ function NodeConfig({
         <p>Approved cuts go to the Instagram, TikTok, and YouTube accounts connected in Zernio. Facebook is not used.</p>
         <ul className="strategy-steps">
           {(data.keys.accounts ?? []).map((account) => (
-            <li key={account.platform}>
+            <li key={`${account.platform}-${account.name}-${account.connected}`}>
               {account.platform}: {account.connected ? account.name || 'connected' : 'not connected'}
             </li>
           ))}

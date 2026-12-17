@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { api, type MarketingWorkspace } from '../api/client';
+import { api, ApiError, type MarketingWorkspace } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import '../pages/dashboard/workflow.css';
 
@@ -53,6 +53,7 @@ export function DashboardLayout() {
 function AgentSwitch({ token }: { token: string | null }) {
   const [agents, setAgents] = useState<NonNullable<MarketingWorkspace['agents']>>([]);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!token) return;
@@ -62,10 +63,12 @@ function AgentSwitch({ token }: { token: string | null }) {
   async function choose(agentId: string) {
     if (!token || busy) return;
     setBusy(true);
+    setError('');
     try {
       await api.activateMarketingAgent(token, agentId);
       window.location.assign('/dashboard');
-    } finally {
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not switch agent');
       setBusy(false);
     }
   }
@@ -73,10 +76,12 @@ function AgentSwitch({ token }: { token: string | null }) {
   async function addPersonal() {
     if (!token || busy) return;
     setBusy(true);
+    setError('');
     try {
       await api.openPersonalAgent(token);
       window.location.assign('/dashboard');
-    } finally {
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not open that agent');
       setBusy(false);
     }
   }
@@ -98,9 +103,10 @@ function AgentSwitch({ token }: { token: string | null }) {
       ))}
       {!hasPersonal && (
         <button type="button" disabled={busy} onClick={addPersonal}>
-          {busy ? 'Adding…' : 'Tech videos'}
+          {busy ? 'Opening…' : 'Tech'}
         </button>
       )}
+      {error && <p className="agent-switch-error">{error}</p>}
     </div>
   );
 }

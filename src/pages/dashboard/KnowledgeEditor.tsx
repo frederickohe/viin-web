@@ -65,24 +65,69 @@ export function KnowledgeEditor({
           Restrictions
           <textarea name="restrictions" rows={4} defaultValue={data.business.restrictions} />
         </label>
-        <div className="strategy-steps">
-          {(data.keys.accounts ?? [
-            { platform: 'instagram', name: '', connected: false },
-            { platform: 'tiktok', name: '', connected: false },
-            { platform: 'youtube', name: '', connected: false },
-          ]).map((account) => (
-            <p key={account.platform}>
-              <strong>{account.platform}</strong>
-              {' · '}
-              {account.connected ? account.name || 'Connected' : 'Not connected in Zernio'}
-            </p>
-          ))}
-          <p className="dash-muted">Posts go to Instagram, TikTok, and YouTube. Facebook is not used.</p>
-        </div>
         <button type="submit" className="btn btn-primary btn-sm" disabled={!!busy}>
           {busy === 'business' ? 'Saving…' : 'Save knowledge'}
         </button>
       </form>
+
+      <div className="strategy-steps">
+        <p className="dash-muted">
+          Each agent posts through its own Zernio accounts, up to two. Instagram, TikTok, and YouTube on those accounts are used. Facebook is not.
+        </p>
+        {(data.keys.zernio_accounts ?? []).map((slot) => (
+          <p key={`${slot.source}-${slot.index}`}>
+            <strong>{slot.source === 'server' ? 'Server account' : `Account ${slot.index + 1}`}</strong>
+            {' · '}
+            {slot.label}
+            {slot.removable && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={!!busy}
+                  onClick={() => run(`zernio-${slot.index}`, () => api.disconnectZernio(token, slot.index))}
+                >
+                  {busy === `zernio-${slot.index}` ? 'Removing…' : 'Remove'}
+                </button>
+              </>
+            )}
+          </p>
+        ))}
+        {(data.keys.zernio_accounts ?? []).length < 2 && (
+          <form
+            className="dash-form"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              const apiKey = String(new FormData(form).get('zernio_api_key') || '').trim();
+              if (apiKey.length < 8) return;
+              const result = await run('zernio-connect', () => api.connectZernio(token, apiKey));
+              if ('data' in result) form.reset();
+            }}
+          >
+            <label>
+              Zernio API key
+              <input
+                name="zernio_api_key"
+                type="password"
+                autoComplete="off"
+                placeholder="Paste the key from this Zernio account"
+              />
+            </label>
+            <button type="submit" className="btn btn-outline btn-sm" disabled={!!busy}>
+              {busy === 'zernio-connect' ? 'Connecting…' : 'Connect account'}
+            </button>
+          </form>
+        )}
+        {(data.keys.accounts ?? []).map((account) => (
+          <p key={`${account.platform}-${account.name}`}>
+            <strong>{account.platform}</strong>
+            {' · '}
+            {account.connected ? account.name || 'Connected' : 'Not connected in Zernio'}
+          </p>
+        ))}
+      </div>
 
       {data.business.kind !== 'personal' && <>
       <div className="mkt-stack">

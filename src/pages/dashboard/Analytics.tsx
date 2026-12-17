@@ -15,6 +15,16 @@ type PostRow = {
   note: string;
 };
 
+function linkLabel(url: string) {
+  try {
+    const parsed = new URL(url);
+    const path = parsed.pathname.length > 32 ? `${parsed.pathname.slice(0, 32)}…` : parsed.pathname;
+    return `${parsed.host}${path}`;
+  } catch {
+    return url.length > 56 ? `${url.slice(0, 56)}…` : url;
+  }
+}
+
 export function Analytics() {
   const { token } = useAuth();
   const [posts, setPosts] = useState<PostRow[]>([]);
@@ -127,8 +137,8 @@ export function Analytics() {
               </div>
             </div>
             {post.url && (
-              <p>
-                <a href={post.url}>{post.url}</a>
+              <p className="analytics-link">
+                <a href={post.url}>{linkLabel(post.url)}</a>
               </p>
             )}
             {post.note && <p className={post.status === 'failed' ? 'flow-inline-error' : 'dash-muted'}>{post.note}</p>}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, type MarketingIdea, type MarketingPrompt, type MarketingStrategy, type MarketingTask } from '../../api/client';
 import { useWorkspace, type RunResult } from './useWorkspace';
@@ -21,6 +21,7 @@ export function Strategies() {
   const navigate = useNavigate();
   const { token, data, error, busy, run } = useWorkspace();
   const [notice, setNotice] = useState('');
+  const [adding, setAdding] = useState(false);
   const strategies = data?.strategies ?? [];
   const selected = strategies.find((item) => item.id === ideaId);
 
@@ -44,14 +45,30 @@ export function Strategies() {
           </p>
         </div>
         {!selected && token && (
-          <button type="button" className="btn btn-primary btn-sm" disabled={!!busy} onClick={plan}>
-            {busy === 'plan' ? 'Planning…' : 'Suggest strategies'}
-          </button>
+          <div className="mkt-actions">
+            <button type="button" className="btn btn-outline btn-sm" disabled={!!busy} onClick={() => setAdding((open) => !open)}>
+              {adding ? 'Close' : 'Add a strategy'}
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" disabled={!!busy} onClick={plan}>
+              {busy === 'plan' ? 'Planning…' : 'Suggest strategies'}
+            </button>
+          </div>
         )}
       </header>
       {error && <div className="alert alert-error">{error}</div>}
       {notice && <p className="dash-muted">{notice}</p>}
       {!data && !error && <p className="dash-muted">Loading strategies…</p>}
+      {data && token && !ideaId && adding && (
+        <AddStrategy
+          token={token}
+          busy={busy}
+          run={run}
+          onDone={() => {
+            setAdding(false);
+            setNotice('Your strategy is on the board. Upload the video when it is ready to post.');
+          }}
+        />
+      )}
       {data && token && !ideaId && (
         <StrategyBoard
           strategies={strategies}
@@ -78,6 +95,138 @@ export function Strategies() {
   );
 }
 
+const PLATFORMS = ['instagram', 'tiktok', 'youtube'] as const;
+
+function AddStrategy({
+  token,
+  busy,
+  run,
+  onDone,
+}: {
+  token: string;
+  busy: string;
+  run: (label: string, action: () => Promise<import('../../api/client').MarketingWorkspace>) => Promise<RunResult>;
+  onDone: () => void;
+}) {
+  const [platforms, setPlatforms] = useState<string[]>(['instagram', 'tiktok', 'youtube']);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const title = String(form.get('title') || '').trim();
+    if (!title || !platforms.length) return;
+    const result = await run('add-strategy', () =>
+      api.addMarketingStrategy(token, {
+        title,
+        objective: String(form.get('objective') || ''),
+        audience: String(form.get('audience') || ''),
+        suggested_day: String(form.get('suggested_day') || ''),
+        brief: String(form.get('brief') || ''),
+        concept: String(form.get('concept') || ''),
+        why: String(form.get('why') || ''),
+        hook: String(form.get('hook') || ''),
+        storyline: String(form.get('storyline') || ''),
+        visual_direction: String(form.get('visual_direction') || ''),
+        caption: String(form.get('caption') || ''),
+        hashtags: String(form.get('hashtags') || ''),
+        call_to_action: String(form.get('call_to_action') || ''),
+        tasks: String(form.get('tasks') || ''),
+        platforms,
+      }),
+    );
+    if ('data' in result) onDone();
+  }
+
+  function togglePlatform(platform: string) {
+    setPlatforms((current) =>
+      current.includes(platform) ? current.filter((item) => item !== platform) : [...current, platform],
+    );
+  }
+
+  return (
+    <form className="dash-form strategy-create" onSubmit={submit}>
+      <h2>Your strategy</h2>
+      <label>
+        Title
+        <input name="title" required maxLength={160} placeholder="What this post is called" />
+      </label>
+      <div className="strategy-create-row">
+        <label>
+          Objective
+          <input name="objective" placeholder="Awareness, sales, leads" />
+        </label>
+        <label>
+          Suggested day
+          <input name="suggested_day" placeholder="Monday" />
+        </label>
+      </div>
+      <label>
+        Who it is for
+        <input name="audience" placeholder="The person this should reach" />
+      </label>
+      <label>
+        Description
+        <textarea name="brief" rows={4} placeholder="What the strategy is, in plain words" />
+      </label>
+      <label>
+        Concept
+        <textarea name="concept" rows={3} placeholder="The idea in one short scene" />
+      </label>
+      <label>
+        Why this should work
+        <textarea name="why" rows={3} />
+      </label>
+      <label>
+        Hook
+        <textarea name="hook" rows={2} placeholder="The first line or first shot" />
+      </label>
+      <label>
+        Storyline
+        <textarea name="storyline" rows={4} placeholder="What happens in the video" />
+      </label>
+      <label>
+        How it should look
+        <textarea name="visual_direction" rows={3} />
+      </label>
+      <label>
+        Caption
+        <textarea name="caption" rows={3} />
+      </label>
+      <div className="strategy-create-row">
+        <label>
+          Hashtags
+          <input name="hashtags" placeholder="#GiftMo" />
+        </label>
+        <label>
+          Call to action
+          <input name="call_to_action" placeholder="What you want the viewer to do" />
+        </label>
+      </div>
+      <fieldset className="platform-picks">
+        <legend>Post to</legend>
+        {PLATFORMS.map((platform) => (
+          <label key={platform}>
+            <input
+              type="checkbox"
+              checked={platforms.includes(platform)}
+              onChange={() => togglePlatform(platform)}
+            />
+            {platform}
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        Tasks
+        <textarea name="tasks" rows={3} placeholder="One task per line. A video task is added for you." />
+      </label>
+      {!platforms.length && <p className="flow-inline-error">Choose at least one platform.</p>}
+      <button type="submit" className="btn btn-primary btn-sm" disabled={!!busy || !platforms.length}>
+        {busy === 'add-strategy' ? 'Saving…' : 'Save strategy'}
+      </button>
+    </form>
+  );
+}
+
 function StrategyBoard({
   strategies,
   tasks,
@@ -94,7 +243,7 @@ function StrategyBoard({
   onNotice: (message: string) => void;
 }) {
   if (!strategies.length) {
-    return <p className="dash-muted">No strategies yet. Suggest some and they stay here, ready to score.</p>;
+    return <p className="dash-muted">No strategies yet. Add your own, or ask Viin to suggest some. Either way they stay here.</p>;
   }
   const scored = strategies.filter((item) => item.score);
   const average = scored.length
