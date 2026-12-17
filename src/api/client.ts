@@ -777,8 +777,17 @@ export const api = {
       body: JSON.stringify({ status }),
     }, token),
 
-  uploadMarketingVideo: (token: string, taskId: string, file: File) =>
-    upload<MarketingWorkspace>(`/api/v1/marketing/tasks/${taskId}/video`, file, token),
+  uploadMarketingVideo: async (token: string, taskId: string, file: File) => {
+    try {
+      await upload<MarketingWorkspace>(`/api/v1/marketing/tasks/${taskId}/video`, file, token);
+    } catch (err) {
+      const workspace = await api.getMarketingWorkspace(token);
+      const saved = workspace.tasks.some((task) => task.id === taskId && task.draft_video_url.startsWith('https://'));
+      if (saved) return workspace;
+      throw err;
+    }
+    return api.getMarketingWorkspace(token);
+  },
 
   continueMarketingTask: (token: string, taskId: string) =>
     request<MarketingWorkspace>(`/api/v1/marketing/tasks/${taskId}/continue`, { method: 'POST' }, token),

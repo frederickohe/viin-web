@@ -479,7 +479,7 @@ function VideoActions({
             {busy === task.id ? 'Uploading…' : task.draft_video_url ? 'Replace video' : 'Upload video'}
             <input
               type="file"
-              accept="video/mp4,video/quicktime,video/webm"
+              accept="video/*,.mp4,.mov,.webm,.m4v,.mkv"
               hidden
               disabled={!!busy}
               onChange={(event) => {
