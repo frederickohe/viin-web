@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import '../pages/dashboard/workflow.css';
 
 const NAV: { to: string; label: string; end?: boolean; also?: string }[] = [
+  { to: '/chat', label: 'Agent' },
   { to: '/dashboard', label: 'Strategies', end: true, also: '/dashboard/strategies' },
   { to: '/dashboard/workflow', label: 'Workflow' },
   { to: '/dashboard/analytics', label: 'Analytics' },

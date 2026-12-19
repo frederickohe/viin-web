@@ -54,13 +54,19 @@ export function Marketing() {
     for (const platform of ACCOUNTS) {
       social_accounts[platform] = String(form.get(platform) || '').trim();
     }
+    const personal = data.business.kind === 'personal';
     await run('business', () =>
-      api.updateMarketingBusiness(token, {
-        store_url: String(form.get('store_url') || ''),
-        voice: String(form.get('voice') || ''),
-        restrictions: String(form.get('restrictions') || ''),
-        social_accounts,
-      }),
+      api.updateMarketingBusiness(
+        token,
+        personal
+          ? { description: String(form.get('description') || ''), social_accounts }
+          : {
+              store_url: String(form.get('store_url') || ''),
+              voice: String(form.get('voice') || ''),
+              restrictions: String(form.get('restrictions') || ''),
+              social_accounts,
+            },
+      ),
     );
   }
 
@@ -91,7 +97,7 @@ export function Marketing() {
       <header className="dash-header">
         <h1>Marketing</h1>
         <p>
-          Viin plans three GiftMo ideas, waits for your approval, then produces one video per idea.
+          Viin plans the week's strategies, waits for your approval, then produces one video per idea.
           Nothing is published until you approve the cut.
         </p>
       </header>
@@ -101,7 +107,11 @@ export function Marketing() {
       <div className="mkt-pills">
         <span className={`mkt-pill ${data?.keys.text !== 'none' ? 'is-on' : ''}`}>{textLabel}</span>
         <span className={`mkt-pill ${data?.keys.video ? 'is-on' : ''}`}>
-          {data?.keys.video ? 'Video: Google Veo' : 'Video: set GOOGLE_API_KEY and VEO_MODEL'}
+          {data?.business.content_source === 'veo'
+            ? 'Video: generation API'
+            : data?.business.content_source === 'human'
+              ? 'Video: uploaded by a person'
+              : 'Video: Remotion animation'}
         </span>
         <span className={`mkt-pill ${data?.keys.zernio ? 'is-on' : ''}`}>
           {data?.keys.zernio ? 'Publishing: Zernio' : 'Publishing: set ZERNIO_API_KEY'}
@@ -339,25 +349,35 @@ export function Marketing() {
         </section>
 
         <section className="dash-card">
-          <h3>GiftMo knowledge</h3>
+          <h3>{data?.business.kind === 'personal' ? 'Channel knowledge' : 'GiftMo knowledge'}</h3>
           <p className="dash-muted">
-            Starter packages are off the shelf until you mark them in stock. Strategy will not pitch an
-            unavailable package.
+            {data?.business.kind === 'personal'
+              ? 'This channel is not a shop. Strategies use the description below.'
+              : 'Starter packages are off the shelf until you mark them in stock. Strategy will not pitch an unavailable package.'}
           </p>
           {data && (
             <form className="dash-form" onSubmit={saveBusiness}>
-              <label>
-                Store URL
-                <input name="store_url" defaultValue={data.business.store_url} />
-              </label>
-              <label>
-                Voice
-                <textarea name="voice" rows={3} defaultValue={data.business.voice} />
-              </label>
-              <label>
-                Restrictions
-                <textarea name="restrictions" rows={4} defaultValue={data.business.restrictions} />
-              </label>
+              {data.business.kind === 'personal' ? (
+                <label>
+                  Description
+                  <textarea name="description" rows={6} defaultValue={data.business.description} />
+                </label>
+              ) : (
+                <>
+                  <label>
+                    Store URL
+                    <input name="store_url" defaultValue={data.business.store_url} />
+                  </label>
+                  <label>
+                    Voice
+                    <textarea name="voice" rows={3} defaultValue={data.business.voice} />
+                  </label>
+                  <label>
+                    Restrictions
+                    <textarea name="restrictions" rows={4} defaultValue={data.business.restrictions} />
+                  </label>
+                </>
+              )}
               {ACCOUNTS.map((platform) => (
                 <label key={platform}>
                   Zernio {platform} account id
@@ -369,6 +389,8 @@ export function Marketing() {
               </button>
             </form>
           )}
+          {data?.business.kind !== 'personal' && (
+          <>
           <div className="mkt-stack" style={{ marginTop: '1rem' }}>
             {data?.catalog.map((item) => (
               <article key={item.id}>
@@ -411,6 +433,8 @@ export function Marketing() {
               Add package
             </button>
           </form>
+          </>
+          )}
         </section>
       </div>
     </div>

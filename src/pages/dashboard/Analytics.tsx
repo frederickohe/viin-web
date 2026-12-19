@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import './workflow.css';
 
 type PostRow = {
+  id: string;
   platform: string;
   status: string;
   url: string;
@@ -30,6 +31,7 @@ export function Analytics() {
   const [posts, setPosts] = useState<PostRow[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [clearing, setClearing] = useState('');
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -48,6 +50,22 @@ export function Analytics() {
   useEffect(() => {
     load();
   }, [load]);
+
+  async function clearPost(post: PostRow) {
+    if (!token) return;
+    const label = post.url ? linkLabel(post.url) : post.platform;
+    if (!window.confirm(`Remove ${label} from analytics? The live post stays up.`)) return;
+    setClearing(post.id);
+    try {
+      const result = await api.clearMarketingAnalytics(token, post.id);
+      setPosts(result.posts);
+      setError('');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not clear that post');
+    } finally {
+      setClearing('');
+    }
+  }
 
   const totals = posts.reduce(
     (sum, post) => ({
@@ -117,6 +135,14 @@ export function Analytics() {
             <header>
               <strong>{post.platform}</strong>
               <span className="strategy-status">{post.status || 'posted'}</span>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={clearing === post.id}
+                onClick={() => clearPost(post)}
+              >
+                {clearing === post.id ? 'Clearing…' : 'Clear'}
+              </button>
             </header>
             <div className="analytics-metrics">
               <div>

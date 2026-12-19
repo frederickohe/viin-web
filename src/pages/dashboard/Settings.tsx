@@ -11,8 +11,8 @@ export function Settings() {
         <p className="flow-kicker">Settings</p>
         <h1>How this flow runs</h1>
         <p>
-          Choose whether Viin posts on its own or waits for you, who makes the video, and when the
-          week starts. Approval texts are sent by SMS from Viin.
+          Choose whether Viin posts on its own or waits for you, who makes the video, how many
+          strategies each run writes, and when the week starts. Approval texts are sent by SMS from Viin.
         </p>
       </header>
       {error && <div className="alert alert-error">{error}</div>}

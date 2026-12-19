@@ -92,6 +92,8 @@ function buildNodes(data: MarketingWorkspace | null, busy: string, runError: str
   const jobs = data?.jobs ?? [];
   const proposed = ideas.filter((idea) => idea.status === 'proposed');
   const approved = ideas.filter((idea) => idea.status === 'approved');
+  const personal = data?.business.kind === 'personal';
+  const description = data?.business.description.trim() || '';
   const inStock = data?.catalog.filter((item) => item.available).length ?? 0;
   const taskError = tasks.find((task) => task.error)?.error || '';
   const jobError = jobs.find((job) => job.error && job.status !== 'skipped')?.error || '';
@@ -100,7 +102,12 @@ function buildNodes(data: MarketingWorkspace | null, busy: string, runError: str
   const producing = tasks.some((task) => task.status === 'in_production') || busy === 'plan';
   const generationGate = data?.business.gate_generation !== false;
   const postingGate = data?.business.gate_posting !== false;
-  const contentLine = data?.business.content_source === 'human' ? 'A person supplies the video' : 'AI generates the video';
+  const contentLine =
+    data?.business.content_source === 'human'
+      ? 'A person supplies the video'
+      : data?.business.content_source === 'veo'
+        ? 'Video generation API'
+        : 'Remotion animation';
 
   const byId: Record<NodeId, Pick<FlowNode, 'status' | 'detail' | 'error'>> = {
     trigger: {
@@ -108,11 +115,23 @@ function buildNodes(data: MarketingWorkspace | null, busy: string, runError: str
       detail: scheduleLabel(data),
       error: '',
     },
-    knowledge: {
-      status: !data ? 'idle' : inStock ? 'ready' : 'error',
-      detail: data ? `${inStock} packages in stock` : 'Waiting for knowledge',
-      error: data && !inStock ? 'Nothing is in stock, so this run cannot pitch a package.' : '',
-    },
+    knowledge: personal
+      ? {
+          status: !data ? 'idle' : description ? 'ready' : 'error',
+          detail: !data
+            ? 'Waiting for knowledge'
+            : description
+              ? description.length > 42
+                ? `${description.slice(0, 42)}…`
+                : description
+              : 'Add a description',
+          error: data && !description ? 'Add a description of this channel.' : '',
+        }
+      : {
+          status: !data ? 'idle' : inStock ? 'ready' : 'error',
+          detail: data ? `${inStock} packages in stock` : 'Waiting for knowledge',
+          error: data && !inStock ? 'Nothing is in stock, so this run cannot pitch a package.' : '',
+        },
     strategy: {
       status: busy === 'plan' ? 'running' : runError ? 'error' : ideas.length ? 'done' : 'idle',
       detail: data?.week ? `${ideas.length} ideas · ${data.week.week_of}` : 'No plan for this week',
@@ -291,7 +310,7 @@ export function Workflow() {
       <header className="flow-bar">
         <div>
           <p className="flow-kicker">Workflow</p>
-          <h1>GiftMo marketing</h1>
+          <h1>{data?.business.kind === 'personal' ? data.business.name : 'GiftMo marketing'}</h1>
         </div>
         <p className="flow-bar-note">Drag a node to move it. Drag the background to pan. Tap a node to configure it.</p>
         <button type="button" className="btn btn-primary" disabled={!!busy || !token} onClick={triggerFlow}>
@@ -406,6 +425,7 @@ function StrategyPanel({
   run: ReturnType<typeof useWorkspace>['run'];
 }) {
   const [note, setNote] = useState(data.week?.owner_note || '');
+  const strategyCount = data.business.strategy_count || 3;
 
   async function plan(direction: string) {
     await run('plan', () => api.runMarketingStrategy(token, { owner_note: direction.trim(), replace: true }));
@@ -416,7 +436,10 @@ function StrategyPanel({
       <p className="dash-muted">
         {data.week
           ? `Planned ${data.week.week_of} from ${data.week.source}. Each plan uses the business, the catalog, and past posts.`
-          : 'No plan yet. A run writes three strategies from the business and the packages that are in stock.'}
+          : `No plan yet. A run writes ${strategyCount} strategies from the business and the packages that are in stock.`}
+      </p>
+      <p className="dash-muted">
+        This run writes {strategyCount} {strategyCount === 1 ? 'strategy' : 'strategies'}. Change that in Settings.
       </p>
       <label>
         Your direction
@@ -525,7 +548,9 @@ function NodeConfig({
         <p>
           {data.business.content_source === 'human'
             ? 'Approved ideas wait for a video upload on the strategy.'
-            : 'Approved ideas are generated with AI. The buttons below override one idea.'}
+            : data.business.content_source === 'veo'
+              ? 'Approved ideas are sent to the video generation API. The buttons below override one idea.'
+              : 'Approved ideas are rendered as Remotion animations. The buttons below override one idea.'}
         </p>
         {open.map((idea) => (
           <article key={idea.id}>
@@ -537,11 +562,20 @@ function NodeConfig({
                 className="btn btn-primary btn-sm"
                 disabled={!!busy}
                 onClick={async () => {
-                  const result = await run(idea.id, () => api.openMarketingTask(token, idea.id, 'ai'));
-                  onLog('error' in result ? 'error' : 'info', 'production', 'error' in result ? result.error : `Veo started for ${idea.title}`);
+                  const engine = data.business.content_source === 'veo' ? 'veo' : 'remotion';
+                  const result = await run(idea.id, () => api.openMarketingTask(token, idea.id, engine));
+                  onLog(
+                    'error' in result ? 'error' : 'info',
+                    'production',
+                    'error' in result
+                      ? result.error
+                      : engine === 'veo'
+                        ? `Video generation started for ${idea.title}`
+                        : `Remotion render started for ${idea.title}`,
+                  );
                 }}
               >
-                Generate with AI
+                {data.business.content_source === 'veo' ? 'Generate with video API' : 'Render animation'}
               </button>
               <button
                 type="button"

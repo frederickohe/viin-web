@@ -18,15 +18,22 @@ export function KnowledgeEditor({
   const [packageName, setPackageName] = useState('');
   const inStock = data.catalog.filter((item) => item.available).length;
 
+  const personal = data.business.kind === 'personal';
+
   async function saveBusiness(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     await run('business', () =>
-      api.updateMarketingBusiness(token, {
-        store_url: String(form.get('store_url') || ''),
-        voice: String(form.get('voice') || ''),
-        restrictions: String(form.get('restrictions') || ''),
-      }),
+      api.updateMarketingBusiness(
+        token,
+        personal
+          ? { description: String(form.get('description') || '') }
+          : {
+              store_url: String(form.get('store_url') || ''),
+              voice: String(form.get('voice') || ''),
+              restrictions: String(form.get('restrictions') || ''),
+            },
+      ),
     );
   }
 
@@ -48,23 +55,32 @@ export function KnowledgeEditor({
   return (
     <div className="knowledge-editor">
       <p className="dash-muted">
-        {data.business.kind === 'personal'
-          ? `${data.business.name}. You film the videos. Strategies are topics, shot lists, and posts. No product catalog.`
+        {personal
+          ? `${data.business.name} is a channel, not a shop. Strategies use this description.`
           : `${data.business.name} · ${inStock} of ${data.catalog.length} packages in stock. Strategy only pitches what is on the shelf, and only at a price already stored.`}
       </p>
       <form className="dash-form" onSubmit={saveBusiness}>
-        <label>
-          Store URL
-          <input name="store_url" defaultValue={data.business.store_url} />
-        </label>
-        <label>
-          Voice
-          <textarea name="voice" rows={3} defaultValue={data.business.voice} />
-        </label>
-        <label>
-          Restrictions
-          <textarea name="restrictions" rows={4} defaultValue={data.business.restrictions} />
-        </label>
+        {personal ? (
+          <label>
+            Description
+            <textarea name="description" rows={6} defaultValue={data.business.description} />
+          </label>
+        ) : (
+          <>
+            <label>
+              Store URL
+              <input name="store_url" defaultValue={data.business.store_url} />
+            </label>
+            <label>
+              Voice
+              <textarea name="voice" rows={3} defaultValue={data.business.voice} />
+            </label>
+            <label>
+              Restrictions
+              <textarea name="restrictions" rows={4} defaultValue={data.business.restrictions} />
+            </label>
+          </>
+        )}
         <button type="submit" className="btn btn-primary btn-sm" disabled={!!busy}>
           {busy === 'business' ? 'Saving…' : 'Save knowledge'}
         </button>
@@ -129,7 +145,7 @@ export function KnowledgeEditor({
         ))}
       </div>
 
-      {data.business.kind !== 'personal' && <>
+      {!personal && <>
       <div className="mkt-stack">
         {data.catalog.map((item) => (
           <article key={item.id} className="knowledge-item">

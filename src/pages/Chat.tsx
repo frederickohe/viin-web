@@ -1,169 +1,241 @@
-import { Link } from 'react-router-dom';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { api, ApiError } from '../api/client';
+import { api, ApiError, type MarketingWorkspace } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 interface Message {
   id: string;
   role: 'user' | 'assistant';
   text: string;
-  isReminder?: boolean;
 }
 
-const REMINDER_POLL_MS = 20_000;
+const GIFT_PROMPTS = [
+  'What is happening this week?',
+  'What is in stock at GiftMo?',
+  'Plan this week',
+  'Approve the first idea',
+];
+
+const TECH_PROMPTS = [
+  'What should I film this week?',
+  'Plan a video about a tool I use',
+  'What needs my review?',
+  'Switch to GiftMo',
+];
+
+function playSpeech(audioBase64: string, mime: string) {
+  if (!audioBase64) return;
+  const audio = new Audio(`data:${mime || 'audio/mpeg'};base64,${audioBase64}`);
+  audio.play().catch(() => undefined);
+}
 
 export function Chat() {
   const { user, token } = useAuth();
+  const first = user?.fullname?.split(' ')[0];
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'welcome',
       role: 'assistant',
-      text: `Hi${user?.fullname ? ` ${user.fullname.split(' ')[0]}` : ''}! I'm Viin, your personal task assistant. What should we tackle today?`,
+      text: `Hi${first ? ` ${first}` : ''}. I can run each content niche you have, including GiftMo and your tech channel. Say which one, then tell me to plan, approve, or publish. Voice works the same way.`,
     },
   ]);
+  const [workspace, setWorkspace] = useState<MarketingWorkspace | null>(null);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [recording, setRecording] = useState(false);
   const [error, setError] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
-  const lastSeenRef = useRef<string>('');
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages, sending]);
 
   useEffect(() => {
     if (!token) return;
+    api.getMarketingWorkspace(token).then(setWorkspace).catch(() => setWorkspace(null));
+  }, [token, messages.length]);
 
-    if (!lastSeenRef.current) {
-      lastSeenRef.current = new Date().toISOString();
-    }
+  function pushReply(text: string, audioBase64 = '', mime = 'audio/mpeg') {
+    setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: 'assistant', text }]);
+    playSpeech(audioBase64, mime);
+  }
 
-    let cancelled = false;
-
-    async function pollReminders() {
-      if (cancelled || sending || !token) return;
-      try {
-        const res = await api.getChatUpdates(token, lastSeenRef.current || undefined);
-        const incoming = res.messages || [];
-        if (!incoming.length) return;
-
-        setMessages((prev) => {
-          const existingTexts = new Set(prev.map((m) => m.text));
-          const additions = incoming
-            .filter((m) => m.content && !existingTexts.has(m.content))
-            .map((m) => ({
-              id: crypto.randomUUID(),
-              role: 'assistant' as const,
-              text: m.content,
-              isReminder: m.type === 'reminder',
-            }));
-          return additions.length ? [...prev, ...additions] : prev;
-        });
-
-        const latest = incoming
-          .map((m) => m.timestamp)
-          .filter(Boolean)
-          .sort()
-          .at(-1);
-        if (latest) lastSeenRef.current = latest;
-      } catch {
-        /* polling is best-effort */
-      }
-    }
-
-    pollReminders();
-    const timer = window.setInterval(pollReminders, REMINDER_POLL_MS);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [token, sending]);
-
-  async function handleSend(e: FormEvent) {
-    e.preventDefault();
-    const text = input.trim();
+  async function sendText(text: string) {
     if (!text || sending || !token) return;
-
-    setInput('');
     setError('');
     setSending(true);
-
-    const userMsg: Message = { id: crypto.randomUUID(), role: 'user', text };
-    setMessages((prev) => [...prev, userMsg]);
-
+    setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: 'user', text }]);
     try {
-      const res = await api.sendMessage(token, text);
-      const reply =
-        typeof res.response === 'string'
-          ? res.response
-          : JSON.stringify(res.response);
-      setMessages((prev) => [
-        ...prev,
-        { id: crypto.randomUUID(), role: 'assistant', text: reply },
-      ]);
-      lastSeenRef.current = new Date().toISOString();
+      const res = await api.askAssistant(token, text);
+      pushReply(res.text, res.audio_base64, res.mime);
     } catch (err) {
-      const message =
-        err instanceof ApiError
-          ? err.message
-          : 'Failed to send message. Please try again.';
-      setError(message);
+      setError(err instanceof ApiError ? err.message : 'Failed to reach Viin. Please try again.');
     } finally {
       setSending(false);
     }
   }
 
-  if (!user?.phone) {
-    return (
-      <div className="chat-missing-phone">
-        <p>Your account needs a phone number to use your task assistant.</p>
-        <p>
-          <Link to="/dashboard/profile">Add your phone in the dashboard</Link> to get started.
-        </p>
-      </div>
-    );
+  async function handleSend(event: FormEvent) {
+    event.preventDefault();
+    const text = input.trim();
+    setInput('');
+    await sendText(text);
   }
 
-  return (
-    <div className="chat-layout">
-      <div className="chat-header">
-        <h2>Your task assistant</h2>
-        <span className="chat-status">{sending ? 'Thinking…' : 'Online'}</span>
-      </div>
+  async function toggleRecording() {
+    if (!token || sending) return;
+    if (recording) {
+      recorderRef.current?.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size) chunksRef.current.push(event.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        setRecording(false);
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        if (!blob.size) return;
+        setSending(true);
+        setError('');
+        try {
+          const res = await api.askAssistantVoice(token, blob);
+          const heard = res.transcript || 'Voice note';
+          setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: 'user', text: heard }]);
+          pushReply(res.text, res.audio_base64, res.mime);
+        } catch (err) {
+          setError(err instanceof ApiError ? err.message : 'I could not use that recording.');
+        } finally {
+          setSending(false);
+        }
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      setError('Allow the microphone to talk to Viin.');
+    }
+  }
 
-      <div className="chat-messages">
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`chat-bubble chat-bubble--${msg.role}${msg.isReminder ? ' chat-bubble--reminder' : ''}`}
-          >
-            {msg.text}
+  const ideas = workspace?.week?.ideas ?? [];
+  const personal = workspace?.business.kind === 'personal';
+  const inStock = workspace?.catalog.filter((item) => item.available).length ?? 0;
+  const prompts = personal ? TECH_PROMPTS : GIFT_PROMPTS;
+  const started = messages.some((message) => message.role === 'user');
+  const agents = workspace?.agents ?? [];
+
+  return (
+    <div className="agent-shell">
+      <aside className="agent-board">
+        <p className="agent-kicker">Niches</p>
+        <div className="agent-niches">
+          {agents.map((agent) => (
+            <button
+              key={agent.id}
+              type="button"
+              className={agent.active ? 'is-active' : ''}
+              disabled={sending || agent.active}
+              onClick={() => sendText(`Switch to ${agent.name}`)}
+            >
+              {agent.name}
+            </button>
+          ))}
+        </div>
+        <h2>This week</h2>
+        <p className="agent-stock">
+          {personal
+            ? 'Your tech channel. You film the videos.'
+            : inStock
+              ? `${inStock} packages in stock`
+              : 'Checking the shop…'}
+        </p>
+        {!ideas.length && <p className="agent-empty">No ideas yet. Ask Viin to plan the week.</p>}
+        <ol className="agent-ideas">
+          {ideas.map((idea, index) => (
+            <li key={idea.id}>
+              <strong>{idea.title}</strong>
+              <span>
+                {idea.status} · {idea.suggested_day}
+              </span>
+              {idea.status === 'proposed' && (
+                <div className="agent-idea-actions">
+                  <button type="button" disabled={sending} onClick={() => sendText(`Approve ${index + 1}`)}>
+                    Approve
+                  </button>
+                  <button type="button" disabled={sending} onClick={() => sendText(`Reject ${index + 1}`)}>
+                    Reject
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      </aside>
+
+      <section className="agent-chat">
+        <header className="chat-header">
+          <div>
+            <h2>Viin</h2>
+            <p>Content agent</p>
           </div>
-        ))}
-        {sending && (
-          <div className="chat-bubble chat-bubble--assistant chat-bubble--typing">
-            <span />
-            <span />
-            <span />
+          <span className="chat-status">{recording ? 'Listening…' : sending ? 'Working…' : 'Ready'}</span>
+        </header>
+
+        <div className="chat-messages">
+          {messages.map((msg) => (
+            <div key={msg.id} className={`chat-bubble chat-bubble--${msg.role}`}>
+              {msg.text}
+            </div>
+          ))}
+          {sending && (
+            <div className="chat-bubble chat-bubble--assistant chat-bubble--typing">
+              <span />
+              <span />
+              <span />
+            </div>
+          )}
+          <div ref={bottomRef} />
+        </div>
+
+        {!started && (
+          <div className="agent-prompts">
+            {prompts.map((prompt) => (
+              <button key={prompt} type="button" disabled={sending} onClick={() => sendText(prompt)}>
+                {prompt}
+              </button>
+            ))}
           </div>
         )}
-        <div ref={bottomRef} />
-      </div>
 
-      {error && <div className="chat-error">{error}</div>}
+        {error && <div className="chat-error">{error}</div>}
 
-      <form className="chat-input-bar" onSubmit={handleSend}>
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Add a task, set a reminder, or ask anything…"
-          disabled={sending}
-          maxLength={1000}
-        />
-        <button type="submit" className="btn btn-primary" disabled={sending || !input.trim()}>
-          Send
-        </button>
-      </form>
+        <form className="chat-input-bar" onSubmit={handleSend}>
+          <button
+            type="button"
+            className={`btn btn-outline chat-mic${recording ? ' is-recording' : ''}`}
+            onClick={toggleRecording}
+            disabled={sending}
+            aria-pressed={recording}
+          >
+            {recording ? 'Stop' : 'Speak'}
+          </button>
+          <input
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            placeholder="Tell Viin what to do this week"
+            disabled={sending || recording}
+            maxLength={1000}
+          />
+          <button type="submit" className="btn btn-primary" disabled={sending || recording || !input.trim()}>
+            Send
+          </button>
+        </form>
+      </section>
     </div>
   );
 }

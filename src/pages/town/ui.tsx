@@ -40,15 +40,20 @@ export function TopBar() {
             Pricing
           </Link>
         </nav>
-        {token ? (
-          <Link to="/dashboard" className="sub-pill">
-            Console
+        <div className="topbar-actions">
+          <Link to="/chat" className="sub-pill">
+            Agent
           </Link>
-        ) : (
-          <Link to="/signin" className="sub-pill">
-            Sign in
-          </Link>
-        )}
+          {token ? (
+            <Link to="/dashboard" className="sub-pill sub-pill--quiet">
+              Console
+            </Link>
+          ) : (
+            <Link to="/signin" className="sub-pill sub-pill--quiet">
+              Sign in
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   );

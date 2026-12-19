@@ -151,6 +151,14 @@ export interface ChatResponse {
   success: boolean;
 }
 
+export interface AssistantReply {
+  text: string;
+  speech: string;
+  transcript: string;
+  audio_base64: string;
+  mime: string;
+}
+
 export interface ChatUpdateMessage {
   role: 'assistant';
   content: string;
@@ -365,7 +373,8 @@ export interface MarketingWorkspace {
     flow_mode: 'gates' | 'autonomous';
     gate_generation: boolean;
     gate_posting: boolean;
-    content_source: 'ai' | 'human';
+    content_source: 'remotion' | 'veo' | 'human' | 'ai';
+    strategy_count: number;
     trigger_weekday: number;
     trigger_hour: number;
     trigger_minute: number;
@@ -607,6 +616,34 @@ export const api = {
       token,
     ),
 
+  askAssistant: (token: string, message: string) =>
+    request<AssistantReply>('/api/v1/assistant/turn', {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    }, token),
+
+  askAssistantVoice: (token: string, file: Blob, filename = 'voice.webm') => {
+    const body = new FormData();
+    body.append('file', file, filename);
+    return fetch(`${API_URL}/api/v1/assistant/voice`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body,
+    }).then(async (res) => {
+      if (!res.ok) {
+        let detail = res.statusText;
+        try {
+          const payload = await res.json();
+          detail = payload.detail || detail;
+        } catch {
+          /* ignore */
+        }
+        throw new ApiError(String(detail), res.status);
+      }
+      return res.json() as Promise<AssistantReply>;
+    });
+  },
+
   getChatUpdates: (token: string, since?: string) => {
     const params = new URLSearchParams();
     if (since) params.set('since', since);
@@ -714,6 +751,7 @@ export const api = {
   getMarketingAnalytics: (token: string) =>
     request<{
       posts: {
+        id: string;
         platform: string;
         status: string;
         url: string;
@@ -725,6 +763,25 @@ export const api = {
         note: string;
       }[];
     }>('/api/v1/marketing/analytics', {}, token),
+
+  clearMarketingAnalytics: (token: string, id: string) =>
+    request<{
+      posts: {
+        id: string;
+        platform: string;
+        status: string;
+        url: string;
+        views: number | null;
+        likes: number | null;
+        comments: number | null;
+        shares: number | null;
+        published_at: string;
+        note: string;
+      }[];
+    }>('/api/v1/marketing/analytics/clear', {
+      method: 'POST',
+      body: JSON.stringify({ id }),
+    }, token),
 
   openPersonalAgent: (token: string) =>
     request<MarketingWorkspace>('/api/v1/marketing/agents/personal', { method: 'POST' }, token),
@@ -807,7 +864,7 @@ export const api = {
       body: JSON.stringify({ action, note }),
     }, token),
 
-  openMarketingTask: (token: string, ideaId: string, path: 'ai' | 'human', assignee = '') =>
+  openMarketingTask: (token: string, ideaId: string, path: 'ai' | 'human' | 'remotion' | 'veo', assignee = '') =>
     request<MarketingWorkspace>(`/api/v1/marketing/ideas/${ideaId}/tasks`, {
       method: 'POST',
       body: JSON.stringify({ path, assignee }),

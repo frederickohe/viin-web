@@ -30,8 +30,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Dashboard
               </Link>
               {showChat && (
-                <Link to="/chat" className="nav-link">
-                  Chat
+                <Link to="/chat" className="nav-agent">
+                  Agent
                 </Link>
               )}
               <span className="nav-user">{user?.fullname?.split(' ')[0]}</span>

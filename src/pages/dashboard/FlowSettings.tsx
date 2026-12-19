@@ -23,22 +23,25 @@ export function FlowSettings({
   const business = data.business;
   const [gateGeneration, setGateGeneration] = useState(business.gate_generation !== false);
   const [gatePosting, setGatePosting] = useState(business.gate_posting !== false);
-  const [contentSource, setContentSource] = useState(business.content_source || 'ai');
+  const [contentSource, setContentSource] = useState(videoChoice(business.content_source));
   const [weekday, setWeekday] = useState(business.trigger_weekday ?? 5);
   const [time, setTime] = useState(clockValue(business.trigger_hour, business.trigger_minute));
   const [phone, setPhone] = useState(business.sms_phone || '');
+  const [strategyCount, setStrategyCount] = useState(business.strategy_count || 3);
 
   useEffect(() => {
     setGateGeneration(business.gate_generation !== false);
     setGatePosting(business.gate_posting !== false);
-    setContentSource(business.content_source || 'ai');
+    setContentSource(videoChoice(business.content_source));
     setWeekday(business.trigger_weekday ?? 5);
     setTime(clockValue(business.trigger_hour, business.trigger_minute));
     setPhone(business.sms_phone || '');
+    setStrategyCount(business.strategy_count || 3);
   }, [
     business.gate_generation,
     business.gate_posting,
     business.content_source,
+    business.strategy_count,
     business.trigger_weekday,
     business.trigger_hour,
     business.trigger_minute,
@@ -59,7 +62,10 @@ export function FlowSettings({
       fields.trigger_hour = Number(hourText);
       fields.trigger_minute = Number(minuteText);
     }
-    if (part === 'all') fields.sms_phone = phone.trim();
+    if (part === 'all') {
+      fields.sms_phone = phone.trim();
+      fields.strategy_count = Math.min(8, Math.max(1, Number(strategyCount) || 3));
+    }
     await run('settings', () => api.updateMarketingBusiness(token, fields));
   }
 
@@ -104,17 +110,29 @@ export function FlowSettings({
 
       {showContent && (
         <fieldset className="flow-choice">
-          <legend>Who makes the video</legend>
+          <legend>How the video is made</legend>
           <label>
             <input
               type="radio"
               name="content_source"
-              checked={contentSource === 'ai'}
-              onChange={() => setContentSource('ai')}
+              checked={contentSource === 'remotion'}
+              onChange={() => setContentSource('remotion')}
             />
             <span>
-              <strong>AI generates it</strong>
-              Veo makes the video from the approved idea.
+              <strong>Remotion animation</strong>
+              Viin builds the ad from the approved idea and your catalog photos.
+            </span>
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="content_source"
+              checked={contentSource === 'veo'}
+              onChange={() => setContentSource('veo')}
+            />
+            <span>
+              <strong>Video generation API</strong>
+              The video model generates a clip from the approved idea.
             </span>
           </label>
           <label>
@@ -153,6 +171,24 @@ export function FlowSettings({
 
       {part === 'all' && (
         <label>
+          Strategies per run
+          <input
+            type="number"
+            min={1}
+            max={8}
+            value={strategyCount}
+            onChange={(event) => setStrategyCount(Number(event.target.value))}
+          />
+        </label>
+      )}
+      {part === 'all' && (
+        <p className="dash-muted">
+          Saved with these settings. Every plan, including the scheduled one, writes this many strategies.
+        </p>
+      )}
+
+      {part === 'all' && (
+        <label>
           SMS number for approval texts
           <input
             value={phone}
@@ -174,6 +210,11 @@ export function FlowSettings({
       </button>
     </form>
   );
+}
+
+function videoChoice(source: string | undefined): 'remotion' | 'veo' | 'human' {
+  if (source === 'veo' || source === 'human') return source;
+  return 'remotion';
 }
 
 function clockValue(hour: number | undefined, minute: number | undefined) {
